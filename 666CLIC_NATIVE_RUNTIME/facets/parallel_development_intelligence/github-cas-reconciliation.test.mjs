@@ -83,3 +83,100 @@ test("caller-controlled source booleans cannot promote source without repository
  assert.equal(proof.verified,false);
  assert.equal(f.read().writeCount,0);
 });
+
+
+// R17 independent branch-CAS lease checks; no events written to the real branch.
+import {createHash as gitShaHash} from "node:crypto";
+const gitBlob=content=>{const data=Buffer.from(content,"utf8");return gitShaHash("sha1").update(Buffer.from("blob "+data.length+"\0")).update(data).digest("hex");};
+function refCasFixture({allow=true,refRace=false,badBlob=false,badCommit=false}={}){
+ const BASE="a".repeat(40),NEW="b".repeat(40),OTHER="c".repeat(40),TREE="d".repeat(40),STAGED="e".repeat(40);
+ const path=CLIC_LEDGER_PATH;
+ let head=BASE,baseText='{"schema":"666CLIC_DEVELOPMENT_PROGRESS_V1","status":"INACTIVE"}\n',baseBlob=gitBlob(baseText);
+ let stagedText=null,stagedBlob=null,updated=false,refAttempts=0,forceSeen=null,expectedSeen=null;
+ const git={
+  readBranch:async()=>({commit:{sha:head}}),
+  fetchFile:async({ref})=>ref===BASE?{sha:baseBlob,content:baseText}:
+    ref===NEW&&updated?{sha:badBlob?"f".repeat(40):stagedBlob,content:stagedText}:{sha:baseBlob,content:baseText},
+  fetchCommit:async({sha})=>sha===BASE?{sha:BASE,tree:{sha:TREE},parents:[]}:
+    {sha:badCommit?OTHER:NEW,tree:{sha:STAGED},parents:[{sha:BASE}]},
+  fetchTree:async({ref})=>ref===BASE?{truncated:false,tree:[{path,type:"blob",sha:baseBlob}]}:
+    {truncated:false,tree:[{path,type:"blob",sha:stagedBlob}]},
+  updateFile:async()=>{throw Error("CONTENTS_API_NOT_AN_ATOMIC_BRANCH_CAS")},
+  createBlob:async({content})=>{stagedText=content;stagedBlob=gitBlob(content);return {sha:stagedBlob}},
+  createTree:async({base_tree_sha,tree_elements})=>{
+    if(base_tree_sha!==TREE||tree_elements[0].sha!==stagedBlob)throw Error("BAD_TREE");
+    return {sha:STAGED};
+  },
+  createCommit:async({parent_sha})=>{if(parent_sha!==BASE)throw Error("BAD_PARENT");return {sha:NEW}},
+  updateRef:async({sha,force,expected_sha})=>{
+    refAttempts++;forceSeen=force;expectedSeen=expected_sha;
+    if(refRace)head=OTHER;
+    if(force!==false||expected_sha!==head||sha!==NEW)throw Error("STALE_EXPECTED_BRANCH_HEAD");
+    head=NEW;updated=true;return {success:true};
+  },
+  ...(allow?{authorizeAtomicWrite:async q=>({
+    authorized:true,native_scope:"666CLIC",expected_head:q.expected_head,
+    expected_blob:q.expected_blob,evidence_ref:"host:scoped-gate"
+  })}:{})
+ };
+ return {git,base:BASE,oldBlob:baseBlob,path,state:()=>({head,updated,refAttempts,forceSeen,expectedSeen})};
+}
+test("R17 missing native host authorization remains WRITE_BLOCKED",async()=>{
+ const f=refCasFixture({allow:false});
+ const t=createClicGithubCasTransport({repository:repo,branch,github:f.git,verifyEventSource:async()=>({})});
+ await t.readHead();let r=await t.compareAndSwap(f.path,f.oldBlob,{status:"ACTIVE"});
+ assert.equal(r.cas_accepted,false);assert.equal(r.reason,"NATIVE_WRITE_AUTHORIZATION_CALLBACK_MISSING");assert.equal(f.state().refAttempts,0);
+});
+test("R17 authenticated fast-forward CAS requires nonforced expected HEAD and full readback",async()=>{
+ const f=refCasFixture(),t=createClicGithubCasTransport({repository:repo,branch,github:f.git,verifyEventSource:async()=>({})});
+ assert.equal(await t.readHead(),f.base);
+ const r=await t.compareAndSwap(f.path,f.oldBlob,{status:"ACTIVE"});
+ assert.equal(r.cas_accepted,true);assert.equal(r.atomic_ref_used,true);
+ assert.equal(f.state().forceSeen,false);assert.equal(f.state().expectedSeen,f.base);
+ assert.equal((await t.readBack(f.path)).blob_sha,r.new_blob_sha);
+});
+test("R17 unchanged HEAD is mandatory before staging",async()=>{
+ const f=refCasFixture(),t=createClicGithubCasTransport({repository:repo,branch,github:f.git,verifyEventSource:async()=>({})});
+ assert.equal((await t.compareAndSwap(f.path,f.oldBlob,{status:"ACTIVE"})).cas_accepted,false);
+ assert.equal(f.state().refAttempts,0);
+});
+test("R17 simultaneous ref movement rejects stale candidate fail closed",async()=>{
+ const f=refCasFixture({refRace:true}),t=createClicGithubCasTransport({repository:repo,branch,github:f.git,verifyEventSource:async()=>({})});
+ await t.readHead();const r=await t.compareAndSwap(f.path,f.oldBlob,{status:"ACTIVE"});
+ assert.equal(r.cas_accepted,false);assert.equal(r.reason,"ATOMIC_REF_UPDATE_REJECTED_REVALIDATE_HEAD");
+ assert.equal(f.state().updated,false);
+});
+test("R17 bogus staged SHA never reaches updateRef",async()=>{
+ const f=refCasFixture();f.git.createBlob=async()=>({sha:"0".repeat(40)});
+ const t=createClicGithubCasTransport({repository:repo,branch,github:f.git,verifyEventSource:async()=>({})});
+ await t.readHead();const r=await t.compareAndSwap(f.path,f.oldBlob,{status:"ACTIVE"});
+ assert.equal(r.reason,"STAGED_GIT_BLOB_MISMATCH");assert.equal(f.state().refAttempts,0);
+});
+test("R17 untrusted base file bytes prevent any writes",async()=>{
+ const f=refCasFixture();f.git.fetchFile=async()=>({sha:f.oldBlob,content:"tampered"});
+ const t=createClicGithubCasTransport({repository:repo,branch,github:f.git,verifyEventSource:async()=>({})});
+ await t.readHead();const r=await t.compareAndSwap(f.path,f.oldBlob,{status:"ACTIVE"});
+ assert.equal(r.reason,"BASE_COMMIT_TREE_BLOB_NOT_INDEPENDENTLY_VERIFIED");assert.equal(f.state().refAttempts,0);
+});
+test("R17 rejected foreign path never calls GitHub CAS",async()=>{
+ const f=refCasFixture(),t=createClicGithubCasTransport({repository:repo,branch,github:f.git,verifyEventSource:async()=>({})});
+ await t.readHead();const r=await t.compareAndSwap("FOREIGN/project.json",f.oldBlob,{status:"ACTIVE"});
+ assert.equal(r.cas_accepted,false);assert.equal(f.state().refAttempts,0);
+});
+test("R17 false final commit identity is READBACK_PENDING, not accepted",async()=>{
+ const f=refCasFixture({badCommit:true}),t=createClicGithubCasTransport({repository:repo,branch,github:f.git,verifyEventSource:async()=>({})});
+ await t.readHead();const r=await t.compareAndSwap(f.path,f.oldBlob,{status:"ACTIVE"});
+ assert.equal(r.cas_accepted,false);assert.equal(r.reason,"ATOMIC_REF_UPDATED_READBACK_PENDING");
+});
+test("R17 wrong post-write blob is READBACK_PENDING, never host PASS",async()=>{
+ const f=refCasFixture({badBlob:true}),t=createClicGithubCasTransport({repository:repo,branch,github:f.git,verifyEventSource:async()=>({})});
+ await t.readHead();const r=await t.compareAndSwap(f.path,f.oldBlob,{status:"ACTIVE"});
+ assert.equal(r.cas_accepted,false);assert.equal(r.reason,"ATOMIC_REF_UPDATED_READBACK_PENDING");
+});
+test("R17 one transport cannot publish twice",async()=>{
+ const f=refCasFixture(),t=createClicGithubCasTransport({repository:repo,branch,github:f.git,verifyEventSource:async()=>({})});
+ await t.readHead();const first=await t.compareAndSwap(f.path,f.oldBlob,{status:"ACTIVE"});
+ assert.equal(first.cas_accepted,true);
+ const next=await t.compareAndSwap(f.path,f.oldBlob,{status:"ACTIVE"});
+ assert.equal(next.cas_accepted,false);
+});
