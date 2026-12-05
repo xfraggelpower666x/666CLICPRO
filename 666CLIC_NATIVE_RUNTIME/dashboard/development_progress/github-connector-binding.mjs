@@ -11,7 +11,7 @@ const SB05_PEER=["handoff/receipts/CLIC-STARBRIDGE-SB05-20261017-01_PFS_READBACK
 const blobSHA=s=>{const b=Buffer.from(s,"utf8");return createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex")};
 const parse=x=>{const r=x?.result??x;return typeof r?.content==="string"?
  (()=>{try{return JSON.parse(r.content)}catch{return {content:r.content,sha:r.sha}}})():r};
-export function bindClicNativeGithubTools({fetch,fetch_file,update_file}={}){
+export function bindClicNativeGithubTools({fetch,fetch_file,update_file,create_blob,create_tree,create_commit,update_ref,authorize_atomic_write}={}){
  if(![fetch,fetch_file,update_file].every(x=>typeof x==="function"))throw Error("ACTUAL_GITHUB_CONNECTOR_TOOLS_REQUIRED");
  const scope=({repository,branch,ref}={})=>{
   if(repository!==OWNER||(branch!==undefined&&branch!==BRANCH)||(ref!==undefined&&ref!==BRANCH&& !/^[a-f0-9]{40}$/i.test(ref)))throw Error("CLIC_ONLY_SCOPE");
@@ -25,6 +25,45 @@ export function bindClicNativeGithubTools({fetch,fetch_file,update_file}={}){
    if(!/^[a-f0-9]{40}$/i.test(sha??""))throw Error("EXACT_FILE_BLOB_REQUIRED");
    return parse(await update_file({repository_full_name:OWNER,path,branch:BRANCH,sha,content,message}));
   },
+  // Optional native Git-object transaction. Source availability is not write authority.
+  // An authorized host must inject ALL four original GitHub connector methods
+  // plus a separate task-scoped write-authorization callback.
+  ...(typeof create_blob==="function"&&typeof create_tree==="function"&&
+      typeof create_commit==="function"&&typeof update_ref==="function"?
+   {
+    createBlob:async ({repository,content,encoding})=>{
+      scope({repository});if(typeof content!=="string"||encoding!=="utf-8")throw Error("BLOB_INPUT_DENIED");
+      return parse(await create_blob({repository_full_name:OWNER,content,encoding:"utf-8"}));
+    },
+    createTree:async ({repository,base_tree_sha,tree_elements})=>{
+      scope({repository});
+      if(!SHA.test(base_tree_sha??"")||!Array.isArray(tree_elements)||tree_elements.length!==1||
+         !PDI_FILES.includes(tree_elements[0]?.path)||tree_elements[0]?.type!=="blob"||
+         tree_elements[0]?.mode!=="100644"||!SHA.test(tree_elements[0]?.sha??""))
+        throw Error("GIT_TREE_PATH_ALLOWLIST_DENIED");
+      return parse(await create_tree({repository_full_name:OWNER,base_tree_sha,tree_elements}));
+    },
+    createCommit:async ({repository,message,tree_sha,parent_sha})=>{
+      scope({repository});
+      if(!SHA.test(tree_sha??"")||!SHA.test(parent_sha??"")||typeof message!=="string"||
+         !message.startsWith("chore(clic): persist authorized PDI development event"))
+        throw Error("GIT_COMMIT_SCOPE_DENIED");
+      return parse(await create_commit({repository_full_name:OWNER,message,tree_sha,parent_sha}));
+    },
+    updateRef:async ({repository,branch_name,sha,force,expected_sha})=>{
+      scope({repository,branch:branch_name});
+      if(!SHA.test(sha??"")||!SHA.test(expected_sha??"")||force!==false)
+       throw Error("ATOMIC_REF_FORCE_OR_LEASE_DENIED");
+      return parse(await update_ref({repository_full_name:OWNER,branch_name:BRANCH,sha,force:false,expected_sha}));
+    },
+    ...(typeof authorize_atomic_write==="function"?{authorizeAtomicWrite:async q=>{
+       scope({repository:q?.repository,branch:q?.branch});
+       if(!PDI_FILES.includes(q?.path)||!SHA.test(q?.expected_head??"")||
+          !SHA.test(q?.expected_blob??"")||q?.operation!=="CLIC_NATIVE_PDI_EVENT_CAS")
+        throw Error("NATIVE_WRITE_AUTHORIZATION_SCOPE_INVALID");
+       return authorize_atomic_write(q);
+    }}:{})
+   }:{ }),
   fetchCommit:async ({repository,sha})=>{scope({repository});if(!/^[a-f0-9]{40}$/i.test(sha??""))throw Error("INVALID_COMMIT_SHA");return parse(await fetch({url:route("/git/commits/"+sha)}))},
   fetchTree:async ({repository,ref,recursive})=>{scope({repository,ref});if(recursive!==true)throw Error("COMPLETE_TREE_REQUIRED");return parse(await fetch({url:route("/git/trees/"+ref+"?recursive=1")}))}
  };
