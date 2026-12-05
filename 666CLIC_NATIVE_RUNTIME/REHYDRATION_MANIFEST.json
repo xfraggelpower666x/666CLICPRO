@@ -171,7 +171,10 @@
     "continuity/tdi-r11-return-intake.test.mjs",
     "inbox/666TDI/CLIC_R11_RETURN_INTAKE_EVIDENCE.json",
     "inbox/666TDI/CLIC_TDI_R11_ACCEPTANCE.json",
-    "docs/R15_TDI_R11_RETURN_INTAKE.md"
+    "docs/R15_TDI_R11_RETURN_INTAKE.md",
+    "continuity/oversteer-negative-gate.mjs",
+    "continuity/oversteer-negative-gate.test.mjs",
+    "learning/R16_KAIRON_GUARDIANS_SCOPED_EVIDENCE.md"
   ],
   "pass_gates": [
     "CURRENT_POINTER_MATCHES_GIT_HEAD",
@@ -2088,6 +2091,27 @@
     "tdi_visual_host": "OPEN",
     "existing_cls_r12": "PRESERVED",
     "pdi_priorities": "PRESERVED",
+    "starbridge": "PRESERVED",
+    "junior": "PRESERVED",
+    "pet": "PAUSED"
+  },
+  "r16_kairon_horst_lyvra_guardians_2026_12_05": {
+    "status": "CLIC_OWNED_SCOPED_SOURCE_CANDIDATE_CI_AND_POINTER_READBACK_PENDING",
+    "owner": "666CLIC",
+    "sources": [
+      "KAIRON_R20_7",
+      "KAIRON_R28",
+      "LYVRA_GUARDIANS_20261204"
+    ],
+    "target": "continuity/oversteer-negative-gate.mjs",
+    "tests": "continuity/oversteer-negative-gate.test.mjs",
+    "evidence": "learning/R16_KAIRON_GUARDIANS_SCOPED_EVIDENCE.md",
+    "no_new_engine": true,
+    "no_foreign_write": true,
+    "no_host_interception": true,
+    "live_plugin_host_parity": "OPEN",
+    "coding_profi_live_executable": "NOT_VERIFIED",
+    "priority_order": "PRESERVED",
     "starbridge": "PRESERVED",
     "junior": "PRESERVED",
     "pet": "PAUSED"
