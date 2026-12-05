@@ -5771,5 +5771,62 @@
     "pointer_written_last": true,
     "no_post_pointer_mutation": true,
     "next": "DIRECT_FINAL_HEAD_POINTER_INBOX_READBACK_THEN_RETURN_TO_PDI_PRIORITY"
+  },
+  "update_2026_12_05_r16_scoped_oversteer_guardians": {
+    "status": "CLIC_NATIVE_SOURCE_SCOPED_R16_VERIFIED_HOST_PLUGIN_PARITY_OPEN",
+    "source_authority": "GITHUB_CANONICAL_BRANCH",
+    "prechange_backup": "backup/clic-pre-horst-guardian-scoped-learning-20261205",
+    "prechange_head": "642a775118b877c0f7621f71c395c1fe1f80791c",
+    "body_head_before_pointer": "492180213a461cb774c2c835abed67d3671f08c9",
+    "body_tree_before_pointer": "bd9ef29c764a41e3783282243a256b265e02ca85",
+    "implementation": "continuity/oversteer-negative-gate.mjs",
+    "implementation_blob": "806c9781f5ec4eb488b8ded8e4d1f709d0df7f3a",
+    "test": "continuity/oversteer-negative-gate.test.mjs",
+    "test_blob": "7a0b405633556e4bfd0354b45b78ff60d166d92e",
+    "evidence": "learning/R16_KAIRON_GUARDIANS_SCOPED_EVIDENCE.md",
+    "evidence_blob": "0d40f9e8728167137eccc4ba5075b23a969310a4",
+    "manifest_blob": "f06e2a843625cbbb9d684fc3edfc655645547aae",
+    "required_order_count": 172,
+    "ci": {
+      "workflow": ".github/workflows/clic-r16-contextual-oversteer-learning.yml",
+      "run_id": 47475141332,
+      "head": "2ddfe649778f394e682d1adf7b4ac0c9f614ca6f",
+      "conclusion": "SUCCESS",
+      "tests_pass": 30,
+      "tests_fail": 0,
+      "git_manifest_priority_guard": "PASS"
+    },
+    "secondary_ci": {
+      "r02": 47475141392,
+      "r15": 47475141394,
+      "static": 47475141356,
+      "visual": 47475141340,
+      "pdi": 47475141333,
+      "conclusion": "SUCCESS"
+    },
+    "method_references": [
+      "KAIRON_AUTO_FUCK_HORST_R20.7",
+      "KAIRON_R28_SEMANTIC_OVERSTEER_CANDIDATE",
+      "LYVRA_GUARDIANS_20261204"
+    ],
+    "scope": "CLIC_OWNED_ADVISORY_ONLY",
+    "native_identity": "666CLIC",
+    "no_new_engine": true,
+    "no_new_router": true,
+    "no_new_daemon": true,
+    "foreign_mutations": false,
+    "starbridge": "PRESERVED",
+    "pdi_priorities": "PRESERVED",
+    "junior": "PRESERVED",
+    "pet": "PAUSED",
+    "plugin_impact": "SEMANTIC_NATIVE_SOURCE_CHANGE_PLUGIN_LIVE_SYNC_AND_HOST_PENDING",
+    "coding_profi_live_plugin_executor": "UNAVAILABLE_IN_THIS_SESSION",
+    "plugin_release": "NOT_PERFORMED",
+    "visual_host": "OPEN",
+    "cas_host": "NOT_VERIFIED",
+    "external_adoption": false,
+    "pointer_written_last": true,
+    "no_post_pointer_mutation": true,
+    "next": "REVALIDATE_LIVE_PLUGIN_AND_CODING_PROFI_SPECIALIST_IF_PLUGIN_RELEASE_REQUESTED;PDI_LIVE_PERSISTENCE_HOST_REMAINS_FIRST"
   }
 }
