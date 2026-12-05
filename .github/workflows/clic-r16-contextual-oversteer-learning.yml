@@ -1,0 +1,63 @@
+name: CLIC R16 Contextual Oversteer and Guardians
+on:
+  push:
+    branches: [clic-migration-rev79-staging]
+    paths:
+      - '666CLIC_NATIVE_RUNTIME/continuity/oversteer-negative-gate.*'
+      - '666CLIC_NATIVE_RUNTIME/facets/parallel_development_intelligence/FACET_CONTRACT.md'
+      - '666CLIC_NATIVE_RUNTIME/facets/semantic_force_decision/FACET_CONTRACT.md'
+      - '666CLIC_NATIVE_RUNTIME/facets/card_intelligence/FACET_CONTRACT.md'
+      - '666CLIC_NATIVE_RUNTIME/facets/cross_surface_learning/FACET_CONTRACT.md'
+      - '666CLIC_NATIVE_RUNTIME/REHYDRATION_MANIFEST.json'
+      - '666CLIC_NATIVE_RUNTIME/CURRENT_POINTER.json'
+      - '.github/workflows/clic-r16-contextual-oversteer-learning.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scoped-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run existing oversteer and R16 contextual negative gates
+        run: node --test 666CLIC_NATIVE_RUNTIME/continuity/oversteer-negative-gate.test.mjs
+      - name: Check existing authority and carrier integrity
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          const root='666CLIC_NATIVE_RUNTIME/';
+          const paths=[
+            'continuity/oversteer-negative-gate.mjs',
+            'continuity/oversteer-negative-gate.test.mjs',
+            'facets/parallel_development_intelligence/FACET_CONTRACT.md',
+            'facets/semantic_force_decision/FACET_CONTRACT.md',
+            'facets/card_intelligence/FACET_CONTRACT.md',
+            'facets/cross_surface_learning/FACET_CONTRACT.md',
+            'continuity/LIVE_CIRCLE.md',
+            'learning/R16_KAIRON_GUARDIANS_SCOPED_EVIDENCE.md'
+          ];
+          for(const p of paths){
+            const f=root+p;assert.ok(fs.existsSync(f),f);
+            const blob=execFileSync('git',['rev-parse','HEAD:'+f],{encoding:'utf8'}).trim();
+            const file=execFileSync('git',['hash-object',f],{encoding:'utf8'}).trim();
+            assert.equal(blob,file,'exact committed Git blob '+p);
+          }
+          const m=JSON.parse(fs.readFileSync(root+'REHYDRATION_MANIFEST.json'));
+          for(const p of paths)assert.ok(m.required_order.includes(p),'registered carrier '+p);
+          assert.equal(m.required_order.length,new Set(m.required_order).size);
+          const pdi=JSON.parse(fs.readFileSync(root+'facets/parallel_development_intelligence/CURRENT_STATE.json'));
+          assert.deepEqual(pdi.development_priority.items.map(x=>x.id),[
+            'PDI_LIVE_PERSISTENCE_HOST','STARBRIDGE_SB01_SB05_RECEIPTS',
+            'REPOSITORY_BRIDGE_PRIVATE_BINARY','PLUGIN_SOURCE_LIVE_PARITY']);
+          assert.equal(pdi.junior,'PRESERVED');
+          assert.equal(pdi.pet,'PAUSED');
+          console.log('CLIC_R16_GIT_BLOBS_PRIORITIES_AND_MANIFEST_PASS');
+          NODE
