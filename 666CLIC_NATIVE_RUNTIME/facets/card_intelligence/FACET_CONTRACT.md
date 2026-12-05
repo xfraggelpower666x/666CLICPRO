@@ -31,3 +31,13 @@ Native CLIC UPDATE governs card registry write and pointer-last publication. A c
 
 ## Plugin parity
 Plugin skill in `666clic-plugin/source/skills/666clic-card/SKILL.md` is a thin adapter referencing this native contract. Source adapter != live plugin release. Release promotion requires identical contract fingerprint, guarded build, binary parity, provider test, approval and readback.
+
+## R16 card relation learning — 2026-12-05
+SOURCE_PROVENANCE=KAIRON_R20.7_R28|LYVRA_GUARDIANS
+NO_NEW_CARD_ENGINE=true
+CARD_MAY_RECORD=TASK_CONTEXT|REPEATED_NONBUILD|TRUSTED_RECEIPT_REF|CONTRADICTION|SEMANTIC_RISK|PROPORTIONALITY|RETURN_ANCHOR
+OBSERVATION_NE_CAUSAL_PROOF=true
+UNUSUAL_RELATION_NE_REGRESSION=true
+CARD_VISUAL_COMPLIANCE=UNKNOWN_UNTIL_TARGET_SPECIFIC_HOST_EVIDENCE
+FOREIGN_SYSTEM_CARD_UPDATE_REQUIRES_CLIC_NATIVE_GOVERNED_UPDATE=true
+NO_FOREIGN_CARD_MUTATION=true
