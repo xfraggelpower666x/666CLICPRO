@@ -5828,5 +5828,84 @@
     "pointer_written_last": true,
     "no_post_pointer_mutation": true,
     "next": "REVALIDATE_LIVE_PLUGIN_AND_CODING_PROFI_SPECIALIST_IF_PLUGIN_RELEASE_REQUESTED;PDI_LIVE_PERSISTENCE_HOST_REMAINS_FIRST"
+  },
+  "update_2026_12_05_r17_atomic_cas_targeted_repair": {
+    "status": "R17_CLIC_NATIVE_CAS_SOURCE_AND_ISOLATED_REF_LEASE_VERIFIED_LIVE_EVENT_CAS_HOST_AUTHORIZATION_OPEN",
+    "authority": "WHOLE_666CLIC_ONLY",
+    "prechange_backup": "backup/clic-pre-pdi-cas-r17-20261205",
+    "prechange_head": "c3e5b4c4b9beaa310dd464e924657f6437f9a2ce",
+    "body_head_before_pointer": "fc11d332256810fe457630a2c1c764b74e0821aa",
+    "body_tree_before_pointer": "55716fa50ba780c3dd8cf41e2888ff9a72e1a4d7",
+    "body_blobs": {
+      "dashboard/development_progress/github-cas-transport.mjs": "0a2e1d5d52ab72abefa882aa48c95dcfb3f7b1be",
+      "dashboard/development_progress/github-connector-binding.mjs": "089bff4a3bbef7c3db7c813ad48c6fd5a469fed5",
+      "facets/parallel_development_intelligence/github-cas-reconciliation.test.mjs": "3c30b513b1d5af2a2ea0bd359bc009a7055cd0aa",
+      "facets/parallel_development_intelligence/github-connector-binding.test.mjs": "dc350aa312cfbec029fbe6663b7b39e5419969a9",
+      "facets/parallel_development_intelligence/FACET_CONTRACT.md": "cf09033c9c8602a6d6ca2744650204a7505f983a",
+      "docs/R17_PDI_ATOMIC_CAS_TARGETED_REPAIR_20261205.md": "e121656a75a95ec8644e246535a72da3d0a96830",
+      "REHYDRATION_MANIFEST.json": "5835f5b775f4a89886aaedb16d93154ab781fb93",
+      "current/CURRENT_STATE.md": "4d80d07862f415d5ecc2a46f0626d8568ad7abb4"
+    },
+    "manifest_carriers": 173,
+    "isolated_branch_experiment": {
+      "branch": "testing/clic-pdi-cas-r17-20261205",
+      "base": "c3e5b4c4b9beaa310dd464e924657f6437f9a2ce",
+      "winner": "d3adf2cca7a01ce79613b95bd6782ca5859093ad",
+      "stale_sibling": "5c7b3b56b3bc36fcff45f47a95aa81c7214e7bea",
+      "first_nonforced_expected_sha": "SUCCESS",
+      "stale_update": "REJECTED_HEAD_STAYED_WINNER",
+      "stale_same_target": "REJECTED_HEAD_STAYED_WINNER",
+      "provider_error": "GENERIC_GRAPHQL_ERROR_CAUSE_NOT_EXPLICIT",
+      "real_parallel_stress_test": "NOT_EXECUTED",
+      "production_branch_event_write": false
+    },
+    "ci": {
+      "pdi_64_tests_run": 47479364385,
+      "pdi_64_tests": "SUCCESS",
+      "pdi_final_manifest_run": 47479478530,
+      "static_run": 47479478511,
+      "r02_run": 47479478506,
+      "visual_run": 47479478491,
+      "r16_run": 47479478497,
+      "r15_run": 47479478472,
+      "secondary": "SUCCESS"
+    },
+    "write_boundary": {
+      "host_authorize_atomic_write": "REQUIRED_NOT_AVAILABLE_IN_THIS_TURN",
+      "real_pdi_event_cas": "NOT_EXECUTED",
+      "real_event_sensor": "NOT_INSTALLED",
+      "pdi_reconciliation": "NOT_EXECUTED",
+      "no_event_replay": true,
+      "nonforce_ref_update": true,
+      "expected_sha_required": true,
+      "commit_tree_blob_readback_required": true
+    },
+    "plugin_impact": {
+      "coding_profi_version": "0.87.9",
+      "coding_profi_release": "pluginrel_6b08b22feddc81919768d746616f1c2a",
+      "original_skill_contract": "READ_DIRECT_PROVIDER",
+      "live_coding_profi_execution": "NOT_VERIFIED",
+      "clic_live_version": "0.1.23",
+      "clic_plugin_updated": false,
+      "plugin_live_parity": "OPEN"
+    },
+    "preserve": {
+      "pdi_priorities": [
+        "PDI_LIVE_PERSISTENCE_HOST",
+        "STARBRIDGE_SB01_SB05_RECEIPTS",
+        "REPOSITORY_BRIDGE_PRIVATE_BINARY",
+        "PLUGIN_SOURCE_LIVE_PARITY"
+      ],
+      "starbridge": "PRESERVED",
+      "junior": "PRESERVED",
+      "pet": "PAUSED",
+      "foreign_writes": false,
+      "no_new_engine": true,
+      "no_new_router": true,
+      "r16": "PRESERVED"
+    },
+    "root_pointer_last": true,
+    "no_post_pointer_mutation": true,
+    "return_anchor": "REAL_NATIVE_AUTHORIZED_PDI_EVENT_HOST_CALLBACK_AND_EXACT_CAS_COMMIT_TREE_BLOB_RECEIPT_THEN_SEPARATE_PDI_RECONCILIATION_NO_REPLAY"
   }
 }
