@@ -174,7 +174,8 @@
     "docs/R15_TDI_R11_RETURN_INTAKE.md",
     "continuity/oversteer-negative-gate.mjs",
     "continuity/oversteer-negative-gate.test.mjs",
-    "learning/R16_KAIRON_GUARDIANS_SCOPED_EVIDENCE.md"
+    "learning/R16_KAIRON_GUARDIANS_SCOPED_EVIDENCE.md",
+    "docs/R17_PDI_ATOMIC_CAS_TARGETED_REPAIR_20261205.md"
   ],
   "pass_gates": [
     "CURRENT_POINTER_MATCHES_GIT_HEAD",
@@ -2115,5 +2116,29 @@
     "starbridge": "PRESERVED",
     "junior": "PRESERVED",
     "pet": "PAUSED"
+  },
+  "r17_pdi_atomic_cas_2026_12_05": {
+    "status": "SOURCE_VERIFIED_ISOLATED_REF_LEASE_VERIFIED_LIVE_EVENT_CAS_WRITE_BLOCKED_PENDING_HOST_AUTHORIZATION",
+    "owner": "666CLIC",
+    "recovery": "backup/clic-pre-pdi-cas-r17-20261205",
+    "source": "dashboard/development_progress/github-cas-transport.mjs",
+    "binding": "dashboard/development_progress/github-connector-binding.mjs",
+    "tests": [
+      "facets/parallel_development_intelligence/github-cas-reconciliation.test.mjs",
+      "facets/parallel_development_intelligence/github-connector-binding.test.mjs"
+    ],
+    "evidence": "docs/R17_PDI_ATOMIC_CAS_TARGETED_REPAIR_20261205.md",
+    "observed_test_branch": "testing/clic-pdi-cas-r17-20261205",
+    "observed_ref_lease": "FIRST_NONFORCE_EXPECTED_HEAD_SUCCESS_STALE_REJECTED",
+    "host_authorization": "INJECTED_TRUSTED_CALLBACK_REQUIRED_NOT_YET_PROVIDED",
+    "production_event_cas": "NOT_EXECUTED",
+    "node_ci": "64_TESTS_PASS",
+    "plugin_release": "UNCHANGED_HOST_PARITY_OPEN",
+    "priority_order": "PRESERVED",
+    "starbridge": "PRESERVED",
+    "junior": "PRESERVED",
+    "pet": "PAUSED",
+    "foreign_writes": false,
+    "no_new_engine": true
   }
 }
