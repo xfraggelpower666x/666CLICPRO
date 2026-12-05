@@ -66,14 +66,85 @@ export function createClicGithubCasTransport({repository,branch,github,verifyEve
   return {blob_sha:x.sha,ledger,version_locked:true};
  };
  const compare=async(path,expectedBlob,ledger)=>{
-  if(!allow.has(path)||!valid(expectedBlob)||!ledger)
+  if(!allow.has(path)||!valid(expectedBlob)||!ledger||!expectedHead)
    return failure("UNAUTHORIZED_OR_UNVERSIONED_TARGET");
-  // GitHub Contents blob-SHA protects only a single file. The provider has not
-  // proved an atomic expected-branch-HEAD CAS transaction. No write attempt.
-  return failure("ATOMIC_BRANCH_CAS_HOST_AUTHORITY_NOT_VERIFIED");
+  // Actual Git object staging + non-forced ref fast-forward at the expected head.
+  // Contents.updateFile is NOT an atomic branch CAS and MUST NOT be substituted.
+  const capabilities=["createBlob","createTree","createCommit","updateRef"];
+  if(!capabilities.every(k=>typeof github[k]==="function"))
+   return failure("ATOMIC_BRANCH_CAS_HOST_AUTHORITY_NOT_VERIFIED");
+  // Host-approved, task-local authority must be injected separately from
+  // caller data; connector availability alone does not grant a development write.
+  if(typeof github.authorizeAtomicWrite!=="function")
+   return failure("NATIVE_WRITE_AUTHORIZATION_CALLBACK_MISSING");
+  if(writeRecord)return failure("ONE_CAS_WRITE_PER_TRANSPORT");
+  const head=await getHead();
+  if(head!==expectedHead)return failure("CONCURRENT_HEAD_CHANGE_BEFORE_CAS");
+  try{
+   const [baseCommitReply,baseTreeReply,baseFileReply]=await Promise.all([
+    github.fetchCommit({repository,sha:head}),
+    github.fetchTree({repository,ref:head,recursive:true}),
+    github.fetchFile({repository,path,ref:head})
+   ]);
+   const baseCommit=pick(baseCommitReply),baseTree=pick(baseTreeReply),baseFile=pick(baseFileReply);
+   const fullTreeSha=baseCommit?.tree?.sha??baseCommit?.commit?.tree?.sha;
+   if(baseCommit?.sha!==head||!valid(fullTreeSha)||
+      baseTree?.truncated!==false||!Array.isArray(baseTree?.tree)||
+      !baseTree.tree.some(x=>x.path===path&&x.type==="blob"&&x.sha===expectedBlob)||
+      baseFile?.sha!==expectedBlob||typeof baseFile.content!=="string"||
+      blobSha(baseFile.content)!==expectedBlob)
+    return failure("BASE_COMMIT_TREE_BLOB_NOT_INDEPENDENTLY_VERIFIED");
+   const allowed=pick(await github.authorizeAtomicWrite({
+      repository,branch,path,expected_head:head,expected_blob:expectedBlob,
+      operation:"CLIC_NATIVE_PDI_EVENT_CAS"
+   }));
+   if(allowed?.authorized!==true||allowed?.native_scope!=="666CLIC"||
+      allowed?.expected_head!==head||allowed?.expected_blob!==expectedBlob||
+      typeof allowed?.evidence_ref!=="string"||!allowed.evidence_ref.trim())
+    return failure("NATIVE_WRITE_AUTHORITY_NOT_EVIDENCED");
+   const payload=JSON.stringify(ledger,null,2)+"\n",expectedNewBlob=blobSha(payload);
+   const stagedBlob=pick(await github.createBlob({repository,content:payload,encoding:"utf-8"}));
+   if(stagedBlob?.sha!==expectedNewBlob)return failure("STAGED_GIT_BLOB_MISMATCH");
+   const stagedTree=pick(await github.createTree({repository,base_tree_sha:fullTreeSha,tree_elements:[
+    {path,mode:"100644",type:"blob",sha:expectedNewBlob}
+   ]}));
+   if(!valid(stagedTree?.sha))return failure("STAGED_GIT_TREE_MISSING");
+   const stagedCommit=pick(await github.createCommit({repository,message:"chore(clic): persist authorized PDI development event via branch-head CAS",
+    tree_sha:stagedTree.sha,parent_sha:head}));
+   if(!valid(stagedCommit?.sha))return failure("STAGED_GIT_COMMIT_MISSING");
+   // Critically force:false: a branch advanced since 'head' cannot fast-forward
+   // to a sibling commit. expected_sha adds the host lease assertion.
+   let moved;
+   try{moved=pick(await github.updateRef({repository,branch_name:branch,sha:stagedCommit.sha,force:false,expected_sha:head}))}
+   catch(e){return failure("ATOMIC_REF_UPDATE_REJECTED_REVALIDATE_HEAD")}
+   if(moved?.success!==true)return failure("ATOMIC_REF_UPDATE_NOT_ACKNOWLEDGED");
+   // A ref ACK alone never proves persistence. Exact final readback is mandatory.
+   writeRecord={path,from:head,to:stagedCommit.sha,blob:expectedNewBlob};
+   try{await verifyWriteReadback(path,writeRecord)}
+   catch{return failure("ATOMIC_REF_UPDATED_READBACK_PENDING")}
+   return {cas_accepted:true,new_blob_sha:expectedNewBlob,commit_sha:stagedCommit.sha,
+      expected_head:head,atomic_ref_used:true,host_accepted:false};
+  }catch{return failure("GIT_OBJECT_OR_HOST_CAS_UNVERIFIED")}
+ };
+ const verifyWriteReadback=async(path,record)=>{
+  const [headNow,c,t,f]=await Promise.all([
+   getHead(),github.fetchCommit({repository,sha:record.to}),
+   github.fetchTree({repository,ref:record.to,recursive:true}),
+   github.fetchFile({repository,path,ref:record.to})
+  ]);
+  const commit=pick(c),tree=pick(t),file=pick(f);
+  const parent=commit?.parents?.map(x=>x?.sha??x)??commit?.commit?.parents?.map(x=>x?.sha??x)??[];
+  if(headNow!==record.to||commit?.sha!==record.to||!parent.includes(record.from)||
+     tree?.truncated!==false||!Array.isArray(tree?.tree)||
+     !tree.tree.some(x=>x.path===path&&x.type==="blob"&&x.sha===record.blob)||
+     file?.sha!==record.blob||typeof file.content!=="string"||
+     blobSha(file.content)!==record.blob)
+    throw Error("ATOMIC_CAS_COMMIT_TREE_BLOB_READBACK_MISMATCH");
+  return {blob_sha:file.sha,ledger:JSON.parse(file.content),version_locked:true};
  };
  const readBack=async path=>{
-  const got=await read(path);
+  if(!writeRecord||writeRecord.path!==path)throw Error("CAS_WRITE_RECORD_MISSING");
+  const got=await verifyWriteReadback(path,writeRecord);
   if(!writeRecord||writeRecord.path!==path||got.blob_sha!==writeRecord.blob)throw Error("POSTWRITE_BLOB_MISMATCH");
   const live=await getHead();
   if(live!==writeRecord.to)throw Error("POSTWRITE_HEAD_CONFLICT");
