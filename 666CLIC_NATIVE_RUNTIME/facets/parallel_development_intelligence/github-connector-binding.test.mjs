@@ -178,3 +178,42 @@ test("fresh native read-only runner pins workflow SHA and rejects moved module b
  assert.match(wf,/contents: read/);
  assert.doesNotMatch(wf,/contents: write/);
 });
+
+
+// R17 Git-objects CAS binding is *not* installed by a read-only host facade.
+test("R17 missing tool handles do not expose live Git ref CAS",()=>{
+ const binding=bindClicNativeGithubTools(deps);
+ assert.equal(binding.updateRef,undefined);
+ assert.equal(binding.authorizeAtomicWrite,undefined);
+ assert.equal(binding.createBlob,undefined);
+});
+test("R17 scoped tool wrapper preserves force:false expected-head and native ledger allowlist",async()=>{
+ const seen=[];
+ const adapter=bindClicNativeGithubTools({...deps,
+  create_blob:async a=>{seen.push(["blob",a]);return {result:{sha:h}}},
+  create_tree:async a=>{seen.push(["tree",a]);return {result:{sha:h}}},
+  create_commit:async a=>{seen.push(["commit",a]);return {result:{sha:h}}},
+  update_ref:async a=>{seen.push(["ref",a]);return {result:{success:true}}},
+  authorize_atomic_write:async q=>({authorized:true,native_scope:"666CLIC",expected_head:q.expected_head,expected_blob:q.expected_blob,evidence_ref:"host:receipt"})
+ });
+ const path="666CLIC_NATIVE_RUNTIME/dashboard/development_progress/DEVELOPMENT_PROGRESS_CURRENT.json";
+ await adapter.createBlob({repository:OWNER,content:"{}",encoding:"utf-8"});
+ await adapter.createTree({repository:OWNER,base_tree_sha:h,tree_elements:[{path,sha:h,mode:"100644",type:"blob"}]});
+ await adapter.createCommit({repository:OWNER,message:"chore(clic): persist authorized PDI development event via branch-head CAS",tree_sha:h,parent_sha:h});
+ await adapter.updateRef({repository:OWNER,branch_name:branch,sha:h,expected_sha:h,force:false});
+ const grant=await adapter.authorizeAtomicWrite({repository:OWNER,branch,path,expected_head:h,expected_blob:h,operation:"CLIC_NATIVE_PDI_EVENT_CAS"});
+ assert.equal(grant.authorized,true);
+ assert.equal(seen.length,4);assert.equal(seen.at(-1)[1].force,false);assert.equal(seen.at(-1)[1].expected_sha,h);
+});
+test("R17 force:true, missing lease, foreign targets and pointer mutation denied",async()=>{
+ const adapter=bindClicNativeGithubTools({...deps,
+  create_blob:async()=>({result:{sha:h}}),create_tree:async()=>({result:{sha:h}}),
+  create_commit:async()=>({result:{sha:h}}),update_ref:async()=>({result:{success:true}}),
+  authorize_atomic_write:async()=>({authorized:true})
+ });
+ await assert.rejects(()=>adapter.updateRef({repository:OWNER,branch_name:branch,sha:h,expected_sha:h,force:true}),/FORCE_OR_LEASE_DENIED/);
+ await assert.rejects(()=>adapter.updateRef({repository:OWNER,branch_name:branch,sha:h,force:false}),/FORCE_OR_LEASE_DENIED/);
+ await assert.rejects(()=>adapter.updateRef({repository:"foreign",branch_name:branch,sha:h,expected_sha:h,force:false}),/CLIC_ONLY_SCOPE/);
+ await assert.rejects(()=>adapter.createTree({repository:OWNER,base_tree_sha:h,tree_elements:[{path:"666CLIC_NATIVE_RUNTIME/CURRENT_POINTER.json",sha:h,mode:"100644",type:"blob"}]}),/ALLOWLIST_DENIED/);
+ await assert.rejects(()=>adapter.authorizeAtomicWrite({repository:OWNER,branch,path:"666CLIC_NATIVE_RUNTIME/CURRENT_POINTER.json",expected_head:h,expected_blob:h,operation:"CLIC_NATIVE_PDI_EVENT_CAS"}),/SCOPE_INVALID/);
+});
