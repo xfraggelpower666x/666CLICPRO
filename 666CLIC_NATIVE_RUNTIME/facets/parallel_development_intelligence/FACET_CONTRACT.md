@@ -317,3 +317,6 @@ STARBRIDGE=UNCHANGED
 JUNIOR=PRESERVED
 PET=PAUSED
 R17_PROVENANCE=docs/R17_PDI_ATOMIC_CAS_TARGETED_REPAIR_20261205.md
+
+## Adaptive strategy source candidate — 2026-12-12
+Use assessAdaptiveStrategy in existing oversteer module and assessIndependentContinuation in existing PDI reducer as read-only advice. Only READY independent streams with bound dependency evidence are suggested; preserve blocked anchor, priority order and all hard gates. No automatic dispatch or event persistence. Existing MAX_3 discovery policy retained; two evidenced same-strategy no-gain attempts or one evidenced unsuitable attempt advise a strategy change. Changed prerequisites require revalidation. SVI may display advisory status and evidence, not execution progress. Plugin and native host acceptance OPEN.

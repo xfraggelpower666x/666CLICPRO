@@ -31,3 +31,26 @@ test("R16: unsupported risk requires evidence, not false PASS",()=>assert.equal(
 test("R16: hard gate remains active even without semantic drift",()=>assert.equal(assessSemanticGuardians({...guardian,hard_gate_open:true}).status,"HARD_GATE_OPEN"));
 test("R16: external observations cannot force an intervention",()=>assert.equal(assessSemanticGuardians({...guardian,observations:[{system_id:"KAIRON",domain:"CREATIVE",evidence_ref:"sha:foreign",independent_readback:true,risk_confirmed:true}]}).status,"CONFLICT_QUARANTINE"));
 test("R16: stale current never authorizes intervention",()=>assert.equal(assessSemanticGuardians({...guardian,current:{head:"a".repeat(40),direct_readback:false}}).status,"READBACK_PENDING"));
+
+import { assessAdaptiveStrategy } from "./oversteer-negative-gate.mjs";
+import { assessIndependentContinuation, createPdiState } from "../facets/parallel_development_intelligence/parallel-development.mjs";
+import { test as adaptiveTest } from "node:test";
+import adaptiveAssert from "node:assert/strict";
+const adaptiveHead="a".repeat(40);
+const adaptiveBase={current_task:"r18",current:{head:adaptiveHead,direct_readback:true},strategy:"inspect",prerequisite_key:"host-missing",verifyReceipt:async a=>({...a,verified:true,current_head:adaptiveHead})};
+const attempt=(id,outcome,over={})=>({id,system_id:"666CLIC",task:"r18",strategy:"inspect",prerequisite_key:"host-missing",ref:"receipt/"+id,source_head:adaptiveHead,outcome,...over});
+adaptiveTest("adaptive: two no-gain attempts recommend change",async()=>adaptiveAssert.equal((await assessAdaptiveStrategy({...adaptiveBase,attempts:[attempt("1","NO_GAIN"),attempt("2","NO_GAIN")]})).status,"STRATEGY_CHANGE_RECOMMENDED"));
+adaptiveTest("adaptive: evidenced unsuitable immediately reroutes",async()=>adaptiveAssert.equal((await assessAdaptiveStrategy({...adaptiveBase,attempts:[attempt("1","UNSUITABLE")]})).status,"STRATEGY_CHANGE_RECOMMENDED"));
+adaptiveTest("adaptive: gain resets count",async()=>adaptiveAssert.equal((await assessAdaptiveStrategy({...adaptiveBase,attempts:[attempt("1","NO_GAIN"),attempt("2","GAIN"),attempt("3","NO_GAIN")]})).failed_attempts,1));
+adaptiveTest("adaptive: changed prerequisite revalidates",async()=>adaptiveAssert.equal((await assessAdaptiveStrategy({...adaptiveBase,attempts:[attempt("1","PREREQUISITE_CHANGE")]})).status,"REVALIDATE_STRATEGY"));
+adaptiveTest("adaptive: fake or mismatched proof cannot count",async()=>adaptiveAssert.equal((await assessAdaptiveStrategy({...adaptiveBase,attempts:[attempt("1","UNSUITABLE")],verifyReceipt:async()=>({verified:true})})).status,"READBACK_PENDING"));
+adaptiveTest("adaptive: hard gate remains",async()=>adaptiveAssert.equal((await assessAdaptiveStrategy({...adaptiveBase,hard_gate_open:true,attempts:[attempt("1","UNSUITABLE")]})).status,"HARD_GATE_OPEN"));
+adaptiveTest("adaptive: duplicate attempt rejected",async()=>adaptiveAssert.equal((await assessAdaptiveStrategy({...adaptiveBase,attempts:[attempt("1","NO_GAIN"),attempt("1","NO_GAIN")]})).status,"CONFLICT_QUARANTINE"));
+adaptiveTest("adaptive: foreign task rejected",async()=>adaptiveAssert.equal((await assessAdaptiveStrategy({...adaptiveBase,attempts:[attempt("1","GAIN",{system_id:"LYVRA"})]})).status,"CONFLICT_QUARANTINE"));
+adaptiveTest("adaptive: PDI independent candidate only, no mutation",async()=>{
+ const state=createPdiState(["CORE_DEVELOPMENT","VISUAL_INTELLIGENCE","STARBRIDGE","CODEFORGE_RECOVERY"].map(id=>({id,return_anchor:id})));
+ const before=JSON.stringify(state),advice=await assessAdaptiveStrategy({...adaptiveBase,hard_gate_open:true});
+ const out=await assessIndependentContinuation(state,{blocked_stream:"CORE_DEVELOPMENT",advice,verifyIndependence:async x=>({...x,verified:x.stream_id==="STARBRIDGE",evidence_ref:"independent-proof"})});
+ adaptiveAssert.deepEqual(out.candidates.map(x=>x.stream_id),["STARBRIDGE"]);adaptiveAssert.equal(JSON.stringify(state),before);adaptiveAssert.equal(out.auto_dispatch,false);adaptiveAssert.equal(out.blocked_return_anchor,"CORE_DEVELOPMENT");
+});
+adaptiveTest("adaptive: learning candidate is not promotion",async()=>{const r=await assessAdaptiveStrategy({...adaptiveBase,attempts:[attempt("1","GAIN")]});adaptiveAssert.equal(r.learning_candidate.promotion,false);adaptiveAssert.equal(r.learning_candidate.counterevidence_required,true);});

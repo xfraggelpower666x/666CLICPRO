@@ -47,3 +47,6 @@ NO_FOREIGN_MEMORY_IMPORT=true
 EVIDENCE_SOURCE_AND_COUNTEREXAMPLE_REQUIRED=true
 CONTEXTUAL_UNDERSTEER_OVERSTEER_SELF_CALIBRATION=ADVISORY_ONLY
 PLUGIN_HOST_PARITY=OPEN
+
+## Adaptive strategy source candidate — 2026-12-12
+Consume assessAdaptiveStrategy learning_candidate only as CLIC-local candidate. Resolve evidence independently; require counterevidence, validity conditions and actual intervention outcome before existing promotion governance. No memory write or peer adoption. Source candidate is not host acceptance.

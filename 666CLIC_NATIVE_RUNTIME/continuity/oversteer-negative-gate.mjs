@@ -61,3 +61,33 @@ export function assessSemanticGuardians({system_id="666CLIC",current,domain,obse
  if(uncertain)return advisory("CONTEXTUAL_REVALIDATION","UNVERIFIED_RISK_CLAIM",{domain,next_action:"ONE_RELEVANT_EVIDENCE_CHECK_THEN_RETURN",creator_intent,unrelated_work_blocked:false});
  return advisory("SILENT_OBSERVATION","NO_EVIDENCED_MATERIAL_DRIFT",{domain,next_action:"CONTINUE_CREATOR_INTENT",creator_intent,unrelated_work_blocked:false,guardian_must_not_invent_task:true,novelty_is_not_error:true,productive_dissonance_allowed:true});
 }
+
+// Adaptive strategy advisory: verified receipt resolver is injected by the existing owner.
+// No write, dispatch, persisted state, or authority is granted here.
+export async function assessAdaptiveStrategy({system_id="666CLIC",current_task,current,attempts=[],strategy,prerequisite_key,hard_gate_open=false,pet="PAUSED",junior="PRESERVED",priority_ids=PRESERVED_PRIORITIES,verifyReceipt}={}){
+ const base=assessScopedDevelopmentOversteer({system_id,current_task,current,pet,junior,priority_ids});
+ if(base.status!=="MONITORING")return base;
+ const nonempty=x=>typeof x==="string"&&x.trim().length>0;
+ const result=(status,reason,extras={})=>advisory(status,reason,{task:current_task,mutation:false,guarded_execution_required:true,hard_gate_preserved:true,...extras});
+ if(typeof hard_gate_open!=="boolean"||!nonempty(strategy)||!nonempty(prerequisite_key)||!Array.isArray(attempts)||attempts.length>256||typeof verifyReceipt!=="function")return result("READBACK_PENDING","ADAPTIVE_INPUT_OR_VERIFIER_MISSING");
+ const seen=new Set(),verified=[];
+ for(const a of attempts){
+  if(!a||a.system_id!=="666CLIC"||a.task!==current_task||!nonempty(a.id)||seen.has(a.id)||!nonempty(a.strategy)||!nonempty(a.prerequisite_key)||!nonempty(a.ref)||!(/^[a-f0-9]{40}$/.test(a.source_head??""))||!["NO_GAIN","GAIN","UNSUITABLE","PREREQUISITE_CHANGE"].includes(a.outcome))return result("CONFLICT_QUARANTINE","INVALID_OR_DUPLICATE_ATTEMPT");
+  seen.add(a.id);
+  let p;try{p=await verifyReceipt(a);}catch{return result("READBACK_PENDING","ATTEMPT_RECEIPT_UNAVAILABLE");}
+  if(!p||p.verified!==true||p.id!==a.id||p.ref!==a.ref||p.system_id!=="666CLIC"||p.task!==current_task||p.strategy!==a.strategy||p.prerequisite_key!==a.prerequisite_key||p.source_head!==a.source_head||p.outcome!==a.outcome||p.current_head!==current.head)return result("READBACK_PENDING","ATTEMPT_EVIDENCE_NOT_BOUND");
+  verified.push(a);
+ }
+ const scoped=verified.filter(a=>a.strategy===strategy&&a.prerequisite_key===prerequisite_key);
+ const last=scoped.at(-1);
+ let failures=0;for(const a of scoped){if(a.outcome==="GAIN"||a.outcome==="PREREQUISITE_CHANGE")failures=0;else if(a.outcome==="NO_GAIN")failures++;}
+ const unsuitable=scoped.some(a=>a.outcome==="UNSUITABLE");
+ const changed=last?.outcome==="PREREQUISITE_CHANGE";
+ const learning_candidate=last?{status:"CANDIDATE",task:current_task,strategy,prerequisite_key,source_head:last.source_head,evidence_ref:last.ref,observed_outcome:last.outcome,promotion:false,counterevidence_required:true,validity_conditions_required:true}:null;
+ const extra={learning_candidate,failed_attempts:failures,independent_work_may_be_assessed:true};
+ if(hard_gate_open)return result("HARD_GATE_OPEN","REQUIRED_GATE_NOT_BYPASSED",{...extra,next_action:"ISOLATE_BLOCKED_SCOPE_AND_ASSESS_PDI"});
+ if(unsuitable&&!changed)return result("STRATEGY_CHANGE_RECOMMENDED","EVIDENCED_UNSUITABILITY",{...extra,next_action:"CHOOSE_DIFFERENT_AUTHORIZED_METHOD"});
+ if(failures>=2)return result("STRATEGY_CHANGE_RECOMMENDED","TWO_NO_GAIN_ATTEMPTS",{...extra,next_action:"CHOOSE_DIFFERENT_AUTHORIZED_METHOD"});
+ if(changed)return result("REVALIDATE_STRATEGY","EVIDENCED_CHANGED_PREREQUISITE",{...extra,next_action:"REVALIDATE_BEFORE_RETRY"});
+ return result("MONITORING",last?.outcome==="GAIN"?"EVIDENCED_GAIN":"NO_EVIDENCED_STAGNATION",{...extra,next_action:"CONTINUE_AUTHORIZED_WORK"});
+}

@@ -47,3 +47,17 @@ export function developmentPosition(state){
  validatePdiState(state);
  return {authority:state.authority,status:"EVIDENCE_SCOPED_SNAPSHOT",streams:state.streams.map(s=>({id:s.id,status:s.status,return_anchor:s.return_anchor,open_obligations:s.obligations.length,interruptions:s.interruptions.length,task_count:s.tasks.length,evidence_count:s.evidence_refs.length})),auto_dispatch:false,may_write_pointer:false};
 }
+
+// Read-only PDI continuation proposal; independent dependency proof is required.
+// Existing reducer and priority order remain unchanged.
+export async function assessIndependentContinuation(state,{blocked_stream,advice,verifyIndependence}={}){
+ validatePdiState(state);
+ if(!STREAMS.has(blocked_stream)||!advice||advice.authority!=="666CLIC_ONLY"||advice.decision_authority!=="NONE"||advice.independent_work_may_be_assessed!==true||typeof verifyIndependence!=="function")return {status:"READBACK_PENDING",candidates:[],auto_dispatch:false,mutation:false};
+ const candidates=[];
+ for(const s of state.streams){
+  if(s.id===blocked_stream||s.status!=="READY")continue;
+  let p;try{p=await verifyIndependence({blocked_stream,stream_id:s.id,return_anchor:s.return_anchor});}catch{continue;}
+  if(p?.verified===true&&p.blocked_stream===blocked_stream&&p.stream_id===s.id&&p.return_anchor===s.return_anchor&&typeof p.evidence_ref==="string"&&p.evidence_ref.trim())candidates.push({stream_id:s.id,return_anchor:s.return_anchor,evidence_ref:p.evidence_ref});
+ }
+ return {status:"ADVISORY_ONLY",candidates,blocked_stream,blocked_return_anchor:state.streams.find(s=>s.id===blocked_stream).return_anchor,auto_dispatch:false,mutation:false,may_write_pointer:false};
+}
