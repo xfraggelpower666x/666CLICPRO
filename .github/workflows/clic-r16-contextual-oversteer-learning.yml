@@ -1,9 +1,10 @@
 name: CLIC R16 Contextual Oversteer and Guardians
 on:
   push:
-    branches: [clic-migration-rev79-staging]
+    branches: [clic-migration-rev79-staging, candidate/clic-adaptive-strategy-20261212]
     paths:
       - '666CLIC_NATIVE_RUNTIME/continuity/oversteer-negative-gate.*'
+      - '666CLIC_NATIVE_RUNTIME/facets/parallel_development_intelligence/parallel-development.mjs'
       - '666CLIC_NATIVE_RUNTIME/facets/parallel_development_intelligence/FACET_CONTRACT.md'
       - '666CLIC_NATIVE_RUNTIME/facets/semantic_force_decision/FACET_CONTRACT.md'
       - '666CLIC_NATIVE_RUNTIME/facets/card_intelligence/FACET_CONTRACT.md'
