@@ -180,7 +180,8 @@
     "facets/cross_surface_learning/starbridge-relational-learning.mjs",
     "facets/parallel_development_intelligence/adaptive-consumer.test.mjs",
     "facets/parallel_development_intelligence/adaptive-forensics.test.mjs",
-    "facets/parallel_development_intelligence/semantic-closure.test.mjs"
+    "facets/parallel_development_intelligence/semantic-closure.test.mjs",
+    "facets/parallel_development_intelligence/final-native-closure.test.mjs"
   ],
   "pass_gates": [
     "CURRENT_POINTER_MATCHES_GIT_HEAD",
@@ -2179,7 +2180,7 @@
     "delta_tests_passed": 10
   },
   "semantic_closure_2026_12_13": {
-    "status": "SOURCE_CANDIDATE_CI_PENDING",
+    "status": "SOURCE_DELTA_CI_PASS_HOST_OPEN",
     "base": "6547b8faff27e881bed4ca17e9799b647b67a924",
     "recovery": "backup/clic-pre-semantic-closure-20261213",
     "tests": "facets/parallel_development_intelligence/semantic-closure.test.mjs",
@@ -2190,6 +2191,24 @@
     ],
     "historical_pass": 60,
     "host_acceptance": "OPEN",
-    "plugin_parity": "OPEN"
+    "plugin_parity": "OPEN",
+    "delta_ci": 49063687702,
+    "delta_ci_head": "0cffe75cc078ee501dda25772656632b9c0a138b",
+    "delta_tests_passed": 11
+  },
+  "final_native_closure_2026_12_13": {
+    "status": "SOURCE_CANDIDATE_CI_PENDING",
+    "base": "0cffe75cc078ee501dda25772656632b9c0a138b",
+    "recovery": "backup/clic-pre-final-native-20261213",
+    "tests": "facets/parallel_development_intelligence/final-native-closure.test.mjs",
+    "historical_pass": 71,
+    "plugin_parity": "OPEN",
+    "host_acceptance": "OPEN",
+    "specialist": {
+      "version": "0.92.0",
+      "release": "pluginrel_6b1b223655148191b46d4c74bc328467",
+      "consultation": "ORIGINAL_REFERENCE_READBACK",
+      "independent_execution": false
+    }
   }
 }

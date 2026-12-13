@@ -136,3 +136,19 @@ export async function assessSemanticMapping(input={},verifyMapping){
  }
  return {status:mappings.every(x=>x.relation==="EQUIVALENT")?"MAPPED_SCOPE_VERIFIED":"PARTIAL",source_head:input.source_head,target_head:input.target_head,mappings,goal_complete:false,write_authorized:false,authority_transfer:false};
 }
+
+// Whole-goal evidence is distinct from local source or test success.
+export async function assessFunctionalGoal(input={},verifyEffect){
+ const pending=reason=>({status:"READBACK_PENDING",reason,goal_complete:false,write_authorized:false});
+ if(input.owner!=="666CLIC"||!sha(input.current_head)||!nonempty(input.goal_id)||!Array.isArray(input.criteria)||!input.criteria.length||typeof verifyEffect!=="function")return pending("GOAL_SCOPE_MISSING");
+ const ids=new Set(),results=[];
+ for(const c of input.criteria){
+  if(!c||!nonempty(c.id)||ids.has(c.id)||!nonempty(c.expected_effect)||!nonempty(c.entrypoint)||!nonempty(c.evidence_ref)||!["SOURCE","FUNCTIONAL","HOST"].includes(c.level))return pending("INVALID_GOAL_CRITERION");
+  ids.add(c.id);let p;try{p=await verifyEffect({goal_id:input.goal_id,current_head:input.current_head,criterion:JSON.parse(JSON.stringify(c))});}catch{}
+  const bound=p?.verified===true&&p.goal_id===input.goal_id&&p.current_head===input.current_head&&JSON.stringify(p.criterion)===JSON.stringify(c);
+  const pass=bound&&p.actual_effect===c.expected_effect&&p.observed_level===c.level&&p.invariants_preserved===true;
+  results.push({id:c.id,level:c.level,status:pass?"PASS":"OPEN",evidence_ref:c.evidence_ref});
+ }
+ const complete=results.every(r=>r.status==="PASS")&&results.some(r=>r.level==="FUNCTIONAL")&&(!input.host_required||results.some(r=>r.level==="HOST"));
+ return {status:complete?"GOAL_EVIDENCE_VERIFIED":"PARTIAL",goal_complete:complete,results,current_head:input.current_head,write_authorized:false};
+}

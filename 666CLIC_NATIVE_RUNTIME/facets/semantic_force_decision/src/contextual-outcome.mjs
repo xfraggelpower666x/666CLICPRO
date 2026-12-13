@@ -67,3 +67,17 @@ export async function assessSituativeMethod(input={},verifyCapability){
  if(!contract||!["objective","method","positive_case","negative_case","counterexample","success_criterion"].every(k=>str(contract[k]))||!Array.isArray(contract.forbidden)||!contract.forbidden.includes("FOREIGN_MUTATION"))return pending("BOUNDED_METHOD_CONTRACT_REQUIRED");
  return result(selected.length?"ADAPT":"CREATE",{selected:selected.map(c=>c.id),missing,gap_ref:gap.evidence_ref,method_contract:contract,validation:"REQUIRED_BEFORE_APPLICATION"});
 }
+
+// An exception is a bounded advisory disposition, never an authorization override.
+export async function assessBoundedException(record={},context={},verifyException){
+ const out=(status,reason)=>({status,reason,execute:false,override:false,mutation:false});
+ const str=x=>typeof x==="string"&&x.trim().length>0;
+ if(record.owner!=="666CLIC"||context.owner!=="666CLIC"||!str(record.id)||!str(record.task)||record.task!==context.task||!str(record.scope)||record.scope!==context.scope||!str(record.condition)||!str(record.evidence_ref)||!(/^[a-f0-9]{40}$/.test(context.current_head??""))||typeof verifyException!=="function")return out("READBACK_PENDING","EXCEPTION_SCOPE_UNVERIFIED");
+ if(context.hard_gate_open!==false||record.hard_gate_override!==false)return out("BLOCKED","HARD_GATE_PRESERVED");
+ if(record.state==="RETIRED"||record.state==="REVOKED")return out("RETIRED","HISTORICAL_ONLY");
+ if(record.state!=="ACTIVE")return out("READBACK_PENDING","EXCEPTION_NOT_ACTIVE");
+ let p;try{p=await verifyException({record:JSON.parse(JSON.stringify(record)),context:JSON.parse(JSON.stringify(context))});}catch{return out("READBACK_PENDING","EXCEPTION_VERIFIER_UNAVAILABLE");}
+ if(!p||p.verified!==true||JSON.stringify(p.record)!==JSON.stringify(record)||JSON.stringify(p.context)!==JSON.stringify(context))return out("READBACK_PENDING","EXCEPTION_EVIDENCE_MISMATCH");
+ if(p.conditions_hold!==true||p.superseded===true||p.contradiction===true)return out("REVALIDATE","EXCEPTION_NO_LONGER_VALID");
+ return out("APPLICABLE_ADVISORY","EXACT_SCOPE_AND_CONDITIONS_VERIFIED");
+}
