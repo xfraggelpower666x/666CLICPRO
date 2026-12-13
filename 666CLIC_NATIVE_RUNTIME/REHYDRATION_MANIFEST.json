@@ -175,7 +175,10 @@
     "continuity/oversteer-negative-gate.mjs",
     "continuity/oversteer-negative-gate.test.mjs",
     "learning/R16_KAIRON_GUARDIANS_SCOPED_EVIDENCE.md",
-    "docs/R17_PDI_ATOMIC_CAS_TARGETED_REPAIR_20261205.md"
+    "docs/R17_PDI_ATOMIC_CAS_TARGETED_REPAIR_20261205.md",
+    "facets/parallel_development_intelligence/parallel-development.mjs",
+    "facets/cross_surface_learning/starbridge-relational-learning.mjs",
+    "facets/parallel_development_intelligence/adaptive-consumer.test.mjs"
   ],
   "pass_gates": [
     "CURRENT_POINTER_MATCHES_GIT_HEAD",
@@ -2140,5 +2143,18 @@
     "pet": "PAUSED",
     "foreign_writes": false,
     "no_new_engine": true
+  },
+  "adaptive_consumer_2026_12_13": {
+    "status": "SOURCE_CANDIDATE_DELTA_CI_PENDING",
+    "base": "73a38bb999b49c03660b5e3a755a276fdfc5f898",
+    "base_ci": 49046918596,
+    "base_tests_passed": 45,
+    "consumer": "facets/parallel_development_intelligence/parallel-development.mjs",
+    "learning": "facets/cross_surface_learning/starbridge-relational-learning.mjs",
+    "view": "dashboard/development_progress/progress-evidence.mjs",
+    "tests": "facets/parallel_development_intelligence/adaptive-consumer.test.mjs",
+    "host_acceptance": "OPEN",
+    "plugin_parity": "OPEN",
+    "r17_r18": "PRESERVED"
   }
 }

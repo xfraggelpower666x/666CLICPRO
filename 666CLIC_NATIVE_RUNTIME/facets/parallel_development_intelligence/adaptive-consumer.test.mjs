@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createPdiState,assessAdaptiveDevelopmentPosition} from "./parallel-development.mjs";
+import {renderAdaptivePosition} from "../../dashboard/development_progress/progress-evidence.mjs";
+const head="a".repeat(40);
+const state=()=>createPdiState(["CORE_DEVELOPMENT","VISUAL_INTELLIGENCE","STARBRIDGE","CODEFORGE_RECOVERY"].map(id=>({id,return_anchor:id,tasks:id==="CORE_DEVELOPMENT"?[{id:"task-1"}]:[]})));
+const input={current_task:"task-1",current:{head,direct_readback:true},strategy:"inspect",prerequisite_key:"host-missing",hard_gate_open:true,attempts:[{id:"attempt-1",system_id:"666CLIC",task:"task-1",strategy:"inspect",prerequisite_key:"host-missing",ref:"receipt-1",source_head:head,outcome:"NO_GAIN"}],verifyReceipt:async a=>({...a,verified:true,current_head:head})};
+const args={stream_id:"CORE_DEVELOPMENT",strategy_input:input,verifyIndependence:async x=>({...x,verified:x.stream_id==="STARBRIDGE",evidence_ref:"independent"}),verifyOutcome:async x=>({...x,verified:true,owner:"666CLIC",intervention:"inspect host",causal_hypothesis:"host absent",outcome_evidence:"observed missing callback",counterevidence:[],validity_conditions:["same host"],counterprobe:"check alternate host"})};
+test("consumer composes strategy PDI learning and view without mutation",async()=>{const s=state(),before=JSON.stringify(s),r=await assessAdaptiveDevelopmentPosition(s,args);assert.equal(r.advice.status,"HARD_GATE_OPEN");assert.deepEqual(r.continuation.candidates.map(x=>x.stream_id),["STARBRIDGE"]);assert.equal(r.learning.status,"LOCAL_LEARNING_REVIEW_CANDIDATE");assert.equal(r.learning.promotion,false);assert.equal(renderAdaptivePosition(r,head).completion_claim,false);assert.equal(JSON.stringify(s),before);});
+test("consumer rejects task outside selected stream",async()=>assert.equal((await assessAdaptiveDevelopmentPosition(state(),{...args,stream_id:"STARBRIDGE"})).status,"READBACK_PENDING"));
+test("learning rejects mismatched outcome and preserves advice",async()=>{const r=await assessAdaptiveDevelopmentPosition(state(),{...args,verifyOutcome:async x=>({...x,verified:true,owner:"LYVRA"})});assert.equal(r.learning.status,"READBACK_PENDING");assert.equal(r.advice.status,"HARD_GATE_OPEN");});
+test("view rejects stale revision",async()=>assert.equal(renderAdaptivePosition(await assessAdaptiveDevelopmentPosition(state(),args),"b".repeat(40)).visible,false));
+test("missing outcome verifier never promotes",async()=>assert.equal((await assessAdaptiveDevelopmentPosition(state(),{...args,verifyOutcome:undefined})).learning.promotion,false));

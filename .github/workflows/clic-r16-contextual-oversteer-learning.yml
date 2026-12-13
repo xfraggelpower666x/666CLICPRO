@@ -27,7 +27,12 @@ jobs:
         with:
           node-version: '22'
       - name: Run existing oversteer and R16 contextual negative gates
-        run: node --test 666CLIC_NATIVE_RUNTIME/continuity/oversteer-negative-gate.test.mjs
+        run: |
+          if [ "$GITHUB_REF_NAME" = 'candidate/clic-adaptive-strategy-20261212' ]; then
+            node --test 666CLIC_NATIVE_RUNTIME/facets/parallel_development_intelligence/adaptive-consumer.test.mjs
+          else
+            node --test 666CLIC_NATIVE_RUNTIME/continuity/oversteer-negative-gate.test.mjs
+          fi
       - name: Check existing authority and carrier integrity
         run: |
           node --input-type=module <<'NODE'

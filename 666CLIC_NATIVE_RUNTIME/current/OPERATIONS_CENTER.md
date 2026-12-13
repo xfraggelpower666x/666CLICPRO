@@ -589,3 +589,12 @@ JUNIOR=PRESERVED
 PET=PAUSED
 SB04_SB05=OPEN_PRESERVED
 NEXT=ONE_REAL_NATIVE_RECEIPT_INTEGRATION_WITH_TRUSTED_CONNECTOR_WHEN_AVAILABLE
+
+## Adaptive strategy consumer candidate 2026-12-13
+PDI_CONSUMER=facets/parallel_development_intelligence/parallel-development.mjs::assessAdaptiveDevelopmentPosition
+LOCAL_LEARNING=facets/cross_surface_learning/starbridge-relational-learning.mjs::assessLocalAdaptiveLearning
+SVI_PROJECTION=dashboard/development_progress/progress-evidence.mjs::renderAdaptivePosition
+SOURCE_BASE_CI=49046918596_45_OF_45_PASS_HISTORICAL
+DELTA_CI=OPEN
+HOST_AND_PLUGIN_PARITY=OPEN
+R17_R18_RETURN_ANCHORS=PRESERVED

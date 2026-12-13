@@ -62,3 +62,20 @@ export async function assessIndependentContinuation(state,{blocked_stream,advice
  if(JSON.stringify(state)!==snapshot)return {status:"CONFLICT_QUARANTINE",candidates:[],auto_dispatch:false,mutation:false};
  return {status:"ADVISORY_ONLY",candidates,blocked_stream,blocked_return_anchor:state.streams.find(s=>s.id===blocked_stream).return_anchor,auto_dispatch:false,mutation:false,may_write_pointer:false};
 }
+
+// Existing PDI consumer: compose advisory functions, never apply a ledger event.
+import {assessAdaptiveStrategy} from "../../continuity/oversteer-negative-gate.mjs";
+import {assessLocalAdaptiveLearning} from "../cross_surface_learning/starbridge-relational-learning.mjs";
+export async function assessAdaptiveDevelopmentPosition(state,{stream_id,strategy_input,verifyIndependence,verifyOutcome}={}){
+ validatePdiState(state);
+ const stream=state.streams.find(s=>s.id===stream_id);
+ const pending=reason=>({status:"READBACK_PENDING",reason,mutation:false,auto_dispatch:false});
+ if(!stream||!strategy_input||!stream.tasks.some(t=>t.id===strategy_input.current_task))return pending("TASK_NOT_BOUND_TO_STREAM");
+ const snapshot=JSON.stringify(state);
+ const advice=await assessAdaptiveStrategy(strategy_input);
+ if(!advice.independent_work_may_be_assessed)return {...pending(advice.reason),advice};
+ const continuation=["HARD_GATE_OPEN","STRATEGY_CHANGE_RECOMMENDED"].includes(advice.status)?await assessIndependentContinuation(state,{blocked_stream:stream_id,advice,verifyIndependence}):null;
+ const learning=advice.learning_candidate?await assessLocalAdaptiveLearning(advice.learning_candidate,{current_head:advice.current_head,verifyOutcome}):null;
+ if(JSON.stringify(state)!==snapshot)return pending("STATE_CHANGED_DURING_ASSESSMENT");
+ return {status:"ADVISORY_ONLY",current_head:advice.current_head,stream_id,return_anchor:stream.return_anchor,advice,continuation,learning,mutation:false,auto_dispatch:false,may_write_pointer:false};
+}

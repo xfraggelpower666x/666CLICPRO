@@ -26,3 +26,13 @@ export function classifyPeerLearning(caseRecord={},localFeedback=null){
  if(localFeedback.state==='INTEGRATED'&&localFeedback.independent_native_readback!==true)return {...record,status:'BLOCKED',reason:'LOCAL_NATIVE_READBACK_REQUIRED'};
  return {...record,status:'LOCALLY_ASSESSED',local_learning:localFeedback.state,local_interpretation:localFeedback.local_interpretation,contradictions:localFeedback.contradictions,outcome_evidence:localFeedback.outcome_evidence,adoption:localFeedback.state==='INTEGRATED'&&localFeedback.independent_native_readback===true};
 }
+
+// Local learning intake: no peer identity transfer, no automatic promotion.
+export async function assessLocalAdaptiveLearning(candidate,{current_head,verifyOutcome}={}){
+ const pending=reason=>({status:"READBACK_PENDING",reason,promotion:false,mutation:false});
+ if(!candidate||candidate.status!=="CANDIDATE"||candidate.promotion!==false||!SHA.test(current_head??"")||!SHA.test(candidate.source_head??"")||!validName(candidate.task)||!validName(candidate.strategy)||!validName(candidate.prerequisite_key)||!validName(candidate.evidence_ref)||typeof verifyOutcome!=="function")return pending("LOCAL_CANDIDATE_OR_VERIFIER_MISSING");
+ let proof;try{proof=await verifyOutcome({...candidate,current_head});}catch{return pending("OUTCOME_READBACK_UNAVAILABLE");}
+ if(!proof||proof.verified!==true||proof.owner!=="666CLIC"||proof.current_head!==current_head||["task","strategy","prerequisite_key","source_head","evidence_ref","observed_outcome"].some(k=>proof[k]!==candidate[k]))return pending("OUTCOME_NOT_BOUND");
+ if(!validName(proof.intervention)||!validName(proof.causal_hypothesis)||!validName(proof.outcome_evidence)||!Array.isArray(proof.counterevidence)||!proof.counterevidence.every(validName)||!Array.isArray(proof.validity_conditions)||!proof.validity_conditions.length||!proof.validity_conditions.every(validName)||!validName(proof.counterprobe))return pending("CAUSAL_FIELDS_MISSING");
+ return {status:"LOCAL_LEARNING_REVIEW_CANDIDATE",owner:"666CLIC",current_head,task:candidate.task,strategy:candidate.strategy,prerequisite_key:candidate.prerequisite_key,source_head:candidate.source_head,evidence_ref:candidate.evidence_ref,observed_outcome:candidate.observed_outcome,intervention:proof.intervention,causal_hypothesis:proof.causal_hypothesis,outcome_evidence:proof.outcome_evidence,counterevidence:[...proof.counterevidence],validity_conditions:[...proof.validity_conditions],counterprobe:proof.counterprobe,promotion:false,mutation:false};
+}

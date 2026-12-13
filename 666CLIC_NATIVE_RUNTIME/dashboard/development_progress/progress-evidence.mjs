@@ -11,3 +11,9 @@ export function renderProgress(candidate={}) {
   if(!ids.size)return {visible:false,reason:"NO_VERIFIED_TASK_IDS"};
   return {visible:true,total:ids.size,done,percent:Math.round(done/ids.size*100),source_revision:candidate.source_revision};
 }
+
+// Presentation only: advisory evidence is not task completion.
+export function renderAdaptivePosition(position,current_head){
+ if(!position||position.status!=="ADVISORY_ONLY"||position.current_head!==current_head||position.mutation!==false||position.auto_dispatch!==false||!position.advice)return {visible:false,reason:"ADAPTIVE_POSITION_UNVERIFIED"};
+ return {visible:true,kind:"ADVISORY_ONLY",current_head,stream_id:position.stream_id,return_anchor:position.return_anchor,strategy_status:position.advice.status,reason:position.advice.reason,next_action:position.advice.next_action,continuation:position.continuation?.candidates??[],learning_status:position.learning?.status??"INSUFFICIENT_DATA",completion_claim:false,auto_dispatch:false};
+}
