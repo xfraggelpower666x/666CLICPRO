@@ -606,3 +606,13 @@ CODING_PROFI_SOURCE=b93921ef90b9c45d9dd5babf9d151ea9f72b1c9856e88d4cec2b91d4ee6c
 PREVIOUS_CI=49046918596_45_PASS|49058330005_5_PASS
 DELTA_CI=OPEN
 HOST_PLUGIN_PARITY=OPEN
+
+## Semantic intelligence closure candidate 2026-12-13
+EXPERIENCE_REVALIDATION=facets/cross_surface_learning/starbridge-relational-learning.mjs::revalidateLocalExperience
+SEMANTIC_MAPPING=facets/parallel_development_intelligence/cross-system-parallel-analytics.mjs::assessSemanticMapping
+ADAPTIVE_FORCE_CONSUMER=facets/semantic_force_decision/src/force-decide.mjs::assessAdaptiveForce
+REPORT=dashboard/development_progress/progress-evidence.mjs::renderSemanticEvidenceReport
+SOURCE_CI_PRIOR=60_PASS_ACROSS_3_REVISIONS
+DELTA_CI=OPEN
+HOST_PLUGIN_PARITY=OPEN
+NO_AUTHORITY_TRANSFER=true

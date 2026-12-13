@@ -36,3 +36,23 @@ export async function assessLocalAdaptiveLearning(candidate,{current_head,verify
  if(!validName(proof.intervention)||!validName(proof.causal_hypothesis)||!validName(proof.outcome_evidence)||!Array.isArray(proof.counterevidence)||!proof.counterevidence.every(validName)||!Array.isArray(proof.validity_conditions)||!proof.validity_conditions.length||!proof.validity_conditions.every(validName)||!validName(proof.counterprobe))return pending("CAUSAL_FIELDS_MISSING");
  return {status:"LOCAL_LEARNING_REVIEW_CANDIDATE",owner:"666CLIC",current_head,task:candidate.task,strategy:candidate.strategy,prerequisite_key:candidate.prerequisite_key,source_head:candidate.source_head,evidence_ref:candidate.evidence_ref,observed_outcome:candidate.observed_outcome,intervention:proof.intervention,causal_hypothesis:proof.causal_hypothesis,outcome_evidence:proof.outcome_evidence,counterevidence:[...proof.counterevidence],validity_conditions:[...proof.validity_conditions],counterprobe:proof.counterprobe,promotion:false,mutation:false};
 }
+
+// Revalidate retained evidence by dependency, not by age alone. Never delete history.
+export async function revalidateLocalExperience(records,current_head,verifyDependency){
+ const pending=reason=>({status:"READBACK_PENDING",reason,retained:[],mutation:false});
+ if(!SHA.test(current_head??"")||!Array.isArray(records)||typeof verifyDependency!=="function")return pending("CURRENT_OR_VERIFIER_MISSING");
+ const byId=new Map();
+ for(const r of records){if(!r||!validName(r.id)||byId.has(r.id)||!SHA.test(r.source_head??"")||!validName(r.evidence_ref)||!Array.isArray(r.dependencies)||!Array.isArray(r.validity_conditions)||!r.validity_conditions.length)return pending("INVALID_EXPERIENCE_RECORD");byId.set(r.id,r);}
+ const results=new Map(),visiting=new Set();
+ async function visit(id){
+  if(results.has(id))return results.get(id);
+  if(visiting.has(id)||!byId.has(id))return "READBACK_PENDING";
+  visiting.add(id);const r=byId.get(id);let status="REUSABLE";
+  for(const d of r.dependencies){const s=await visit(d);if(s!=="REUSABLE")status="REVALIDATE";}
+  let p;try{p=await verifyDependency({id:r.id,source_head:r.source_head,evidence_ref:r.evidence_ref,current_head,validity_conditions:[...r.validity_conditions],dependencies:[...r.dependencies]});}catch{}
+  if(!p||p.verified!==true||p.id!==r.id||p.source_head!==r.source_head||p.evidence_ref!==r.evidence_ref||p.current_head!==current_head||JSON.stringify(p.validity_conditions)!==JSON.stringify(r.validity_conditions)||JSON.stringify(p.dependencies)!==JSON.stringify(r.dependencies)||p.conditions_hold!==true)status="REVALIDATE";
+  visiting.delete(id);results.set(id,status);return status;
+ }
+ for(const id of byId.keys())await visit(id);
+ return {status:"ADVISORY_ONLY",current_head,retained:records.map(r=>({id:r.id,status:results.get(r.id),evidence_ref:r.evidence_ref,source_head:r.source_head})),mutation:false,promotion:false};
+}

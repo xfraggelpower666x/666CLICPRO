@@ -179,7 +179,8 @@
     "facets/parallel_development_intelligence/parallel-development.mjs",
     "facets/cross_surface_learning/starbridge-relational-learning.mjs",
     "facets/parallel_development_intelligence/adaptive-consumer.test.mjs",
-    "facets/parallel_development_intelligence/adaptive-forensics.test.mjs"
+    "facets/parallel_development_intelligence/adaptive-forensics.test.mjs",
+    "facets/parallel_development_intelligence/semantic-closure.test.mjs"
   ],
   "pass_gates": [
     "CURRENT_POINTER_MATCHES_GIT_HEAD",
@@ -2162,7 +2163,7 @@
     "delta_tests_passed": 5
   },
   "adaptive_forensics_2026_12_13": {
-    "status": "SOURCE_CANDIDATE_CI_PENDING",
+    "status": "SOURCE_DELTA_CI_PASS_HOST_OPEN",
     "base": "ba2370a6c1b177f4fba0d1d79c0991cb831b9305",
     "recovery": "backup/clic-pre-self-forensics-20261213",
     "source_peer_revision": "b93921ef90b9c45d9dd5babf9d151ea9f72b1c9856e88d4cec2b91d4ee6c739b",
@@ -2172,6 +2173,23 @@
     ],
     "tests": "facets/parallel_development_intelligence/adaptive-forensics.test.mjs",
     "plugin_parity": "OPEN",
-    "host_acceptance": "OPEN"
+    "host_acceptance": "OPEN",
+    "delta_ci": 49062206358,
+    "delta_ci_head": "6547b8faff27e881bed4ca17e9799b647b67a924",
+    "delta_tests_passed": 10
+  },
+  "semantic_closure_2026_12_13": {
+    "status": "SOURCE_CANDIDATE_CI_PENDING",
+    "base": "6547b8faff27e881bed4ca17e9799b647b67a924",
+    "recovery": "backup/clic-pre-semantic-closure-20261213",
+    "tests": "facets/parallel_development_intelligence/semantic-closure.test.mjs",
+    "prior_ci": [
+      49046918596,
+      49058330005,
+      49062206358
+    ],
+    "historical_pass": 60,
+    "host_acceptance": "OPEN",
+    "plugin_parity": "OPEN"
   }
 }

@@ -32,3 +32,15 @@ export function decideForce({request,current,candidates=[]}={}) {
   safe.sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
   return {schema:FORCE_SCHEMA,status:blocked.length?"PARTIAL":"PLAN_READY",steps:safe,blocked,execution_authority:"NONE",requires_runtime_gate_for_each_step:true,return_anchor:request.return_anchor||"WHOLE_CLIC_VERIFIED_CURRENT"};
 }
+
+// Optional existing FORCE consumer: evidence-dependent method selection remains advisory.
+import {assessSituativeMethod} from "./contextual-outcome.mjs";
+import {assessIndependentForensics} from "../../parallel_development_intelligence/cross-system-parallel-analytics.mjs";
+export async function assessAdaptiveForce({request,current,candidates=[],method_input,forensics_input,verifyCapability,verifyProbe}={}){
+ const plan=decideForce({request,current,candidates});
+ if(plan.status==="HOLD")return {status:"HOLD",plan,execute:false};
+ if(method_input?.current_head!==current.head||method_input?.task!==request.task)return {status:"READBACK_PENDING",reason:"METHOD_SCOPE_MISMATCH",plan,execute:false};
+ const method=await assessSituativeMethod(method_input,verifyCapability);
+ const diagnosis=forensics_input?await assessIndependentForensics(forensics_input,verifyProbe):null;
+ return {status:"ADVISORY_ONLY",current_head:current.head,task:request.task,plan,method,diagnosis,execute:false,authority:"NONE"};
+}

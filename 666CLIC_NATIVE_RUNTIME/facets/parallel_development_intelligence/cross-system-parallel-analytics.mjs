@@ -120,3 +120,19 @@ export async function assessIndependentForensics(input={},verifyProbe){
  const matches=h.filter(x=>x.predicted_result===input.actual_result);
  return {status:matches.length===1?"SUPPORTED_HYPOTHESIS":"INCONCLUSIVE",supported_hypothesis:matches.length===1?matches[0].id:null,confirmed_cause:null,alternative_hypotheses:h.filter(x=>!matches.includes(x)).map(x=>x.id),target_system:input.target_system,target_head:input.target_head,probe_ref:input.probe_ref,actual_result:input.actual_result,diagnostic_method_review_required:matches.length!==1,write_authorized:false,foreign_activations:0,visual_compliance:input.visual_compliance??"UNKNOWN"};
 }
+
+// Semantic transfer is a checked mapping proposal, not an execution or identity transfer.
+export async function assessSemanticMapping(input={},verifyMapping){
+ const pending=reason=>({status:"READBACK_PENDING",reason,write_authorized:false,goal_complete:false});
+ if(input.analyst!=="666CLIC"||!nonempty(input.source_system)||!sha(input.source_head)||!sha(input.target_head)||!nonempty(input.target_system)||!Array.isArray(input.units)||!input.units.length||typeof verifyMapping!=="function")return pending("MAPPING_SCOPE_MISSING");
+ const ids=new Set(),mappings=[];
+ for(const u of input.units){
+  if(!u||!nonempty(u.id)||ids.has(u.id)||!nonempty(u.intent)||!nonempty(u.owner)||!nonempty(u.modality)||!nonempty(u.condition)||!nonempty(u.effect)||!nonempty(u.source_ref)||!["EQUIVALENT","NON_EQUIVALENT","UNKNOWN"].includes(u.relation))return pending("SEMANTIC_UNIT_INCOMPLETE");
+  ids.add(u.id);
+  let p;try{p=await verifyMapping({source_system:input.source_system,source_head:input.source_head,target_system:input.target_system,target_head:input.target_head,unit:JSON.parse(JSON.stringify(u))});}catch{return pending("MAPPING_EVIDENCE_UNAVAILABLE");}
+  if(!p||p.verified!==true||p.source_system!==input.source_system||p.source_head!==input.source_head||p.target_system!==input.target_system||p.target_head!==input.target_head||JSON.stringify(p.unit)!==JSON.stringify(u)||!nonempty(p.evidence_ref))return pending("MAPPING_EVIDENCE_MISMATCH");
+  if(u.relation==="EQUIVALENT"&&(!nonempty(u.target_ref)||p.intent_preserved!==true||p.modality_preserved!==true||p.authority_preserved!==true||p.condition_preserved!==true||p.effect_observed!==true))return pending("FUNCTIONAL_EQUIVALENCE_UNPROVEN");
+  mappings.push({id:u.id,relation:u.relation,intent:u.intent,owner:u.owner,modality:u.modality,condition:u.condition,effect:u.effect,source_ref:u.source_ref,target_ref:u.target_ref??null,evidence_ref:p.evidence_ref});
+ }
+ return {status:mappings.every(x=>x.relation==="EQUIVALENT")?"MAPPED_SCOPE_VERIFIED":"PARTIAL",source_head:input.source_head,target_head:input.target_head,mappings,goal_complete:false,write_authorized:false,authority_transfer:false};
+}
