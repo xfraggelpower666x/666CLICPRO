@@ -54,3 +54,19 @@ adaptiveTest("adaptive: PDI independent candidate only, no mutation",async()=>{
  adaptiveAssert.deepEqual(out.candidates.map(x=>x.stream_id),["STARBRIDGE"]);adaptiveAssert.equal(JSON.stringify(state),before);adaptiveAssert.equal(out.auto_dispatch,false);adaptiveAssert.equal(out.blocked_return_anchor,"CORE_DEVELOPMENT");
 });
 adaptiveTest("adaptive: learning candidate is not promotion",async()=>{const r=await assessAdaptiveStrategy({...adaptiveBase,attempts:[attempt("1","GAIN")]});adaptiveAssert.equal(r.learning_candidate.promotion,false);adaptiveAssert.equal(r.learning_candidate.counterevidence_required,true);});
+
+adaptiveTest("ACS01: gain supersedes prior unsuitable verdict in same scope",async()=>adaptiveAssert.equal((await assessAdaptiveStrategy({...adaptiveBase,attempts:[attempt("1","UNSUITABLE"),attempt("2","GAIN")]})).status,"MONITORING"));
+adaptiveTest("ACS01: prerequisite change supersedes old unsuitable verdict even after subsequent no gain",async()=>adaptiveAssert.equal((await assessAdaptiveStrategy({...adaptiveBase,attempts:[attempt("1","UNSUITABLE"),attempt("2","PREREQUISITE_CHANGE"),attempt("3","NO_GAIN")]})).status,"MONITORING"));
+adaptiveTest("ACS01: same receipt cannot count twice under different ids",async()=>adaptiveAssert.equal((await assessAdaptiveStrategy({...adaptiveBase,attempts:[attempt("1","NO_GAIN"),attempt("2","NO_GAIN",{ref:"receipt/1"})]})).status,"CONFLICT_QUARANTINE"));
+adaptiveTest("ACS02: stale dependency proof cannot recommend continuation",async()=>{
+ const state=createPdiState(["CORE_DEVELOPMENT","VISUAL_INTELLIGENCE","STARBRIDGE","CODEFORGE_RECOVERY"].map(id=>({id,return_anchor:id})));
+ const advice=await assessAdaptiveStrategy({...adaptiveBase,hard_gate_open:true});
+ const out=await assessIndependentContinuation(state,{blocked_stream:"CORE_DEVELOPMENT",advice,verifyIndependence:async x=>({...x,verified:true,current_head:"b".repeat(40),evidence_ref:"stale"})});
+ adaptiveAssert.deepEqual(out.candidates,[]);
+});
+adaptiveTest("ACS02: proof for different state cannot recommend continuation",async()=>{
+ const state=createPdiState(["CORE_DEVELOPMENT","VISUAL_INTELLIGENCE","STARBRIDGE","CODEFORGE_RECOVERY"].map(id=>({id,return_anchor:id})));
+ const advice=await assessAdaptiveStrategy({...adaptiveBase,hard_gate_open:true});
+ const out=await assessIndependentContinuation(state,{blocked_stream:"CORE_DEVELOPMENT",advice,verifyIndependence:async x=>({...x,verified:true,state_snapshot:"different",evidence_ref:"stale"})});
+ adaptiveAssert.deepEqual(out.candidates,[]);
+});

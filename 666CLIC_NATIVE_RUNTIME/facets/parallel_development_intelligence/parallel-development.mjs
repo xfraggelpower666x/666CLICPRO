@@ -52,12 +52,13 @@ export function developmentPosition(state){
 // Existing reducer and priority order remain unchanged.
 export async function assessIndependentContinuation(state,{blocked_stream,advice,verifyIndependence}={}){
  validatePdiState(state);
- if(!STREAMS.has(blocked_stream)||!advice||advice.authority!=="666CLIC_ONLY"||advice.decision_authority!=="NONE"||advice.independent_work_may_be_assessed!==true||typeof verifyIndependence!=="function")return {status:"READBACK_PENDING",candidates:[],auto_dispatch:false,mutation:false};
- const candidates=[];
+ if(!STREAMS.has(blocked_stream)||!advice||advice.authority!=="666CLIC_ONLY"||advice.decision_authority!=="NONE"||advice.independent_work_may_be_assessed!==true||!SHA.test(advice.current_head??"")||typeof verifyIndependence!=="function")return {status:"READBACK_PENDING",candidates:[],auto_dispatch:false,mutation:false};
+ const candidates=[],snapshot=JSON.stringify(state);
  for(const s of state.streams){
   if(s.id===blocked_stream||s.status!=="READY")continue;
-  let p;try{p=await verifyIndependence({blocked_stream,stream_id:s.id,return_anchor:s.return_anchor});}catch{continue;}
-  if(p?.verified===true&&p.blocked_stream===blocked_stream&&p.stream_id===s.id&&p.return_anchor===s.return_anchor&&typeof p.evidence_ref==="string"&&p.evidence_ref.trim())candidates.push({stream_id:s.id,return_anchor:s.return_anchor,evidence_ref:p.evidence_ref});
+  let p;try{p=await verifyIndependence({blocked_stream,stream_id:s.id,return_anchor:s.return_anchor,current_head:advice.current_head,state_snapshot:snapshot});}catch{continue;}
+  if(p?.verified===true&&p.blocked_stream===blocked_stream&&p.stream_id===s.id&&p.return_anchor===s.return_anchor&&p.current_head===advice.current_head&&p.state_snapshot===snapshot&&JSON.stringify(state)===snapshot&&typeof p.evidence_ref==="string"&&p.evidence_ref.trim())candidates.push({stream_id:s.id,return_anchor:s.return_anchor,evidence_ref:p.evidence_ref});
  }
+ if(JSON.stringify(state)!==snapshot)return {status:"CONFLICT_QUARANTINE",candidates:[],auto_dispatch:false,mutation:false};
  return {status:"ADVISORY_ONLY",candidates,blocked_stream,blocked_return_anchor:state.streams.find(s=>s.id===blocked_stream).return_anchor,auto_dispatch:false,mutation:false,may_write_pointer:false};
 }

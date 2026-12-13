@@ -70,21 +70,20 @@ export async function assessAdaptiveStrategy({system_id="666CLIC",current_task,c
  const nonempty=x=>typeof x==="string"&&x.trim().length>0;
  const result=(status,reason,extras={})=>advisory(status,reason,{task:current_task,mutation:false,guarded_execution_required:true,hard_gate_preserved:true,...extras});
  if(typeof hard_gate_open!=="boolean"||!nonempty(strategy)||!nonempty(prerequisite_key)||!Array.isArray(attempts)||attempts.length>256||typeof verifyReceipt!=="function")return result("READBACK_PENDING","ADAPTIVE_INPUT_OR_VERIFIER_MISSING");
- const seen=new Set(),verified=[];
+ const seen=new Set(),refs=new Set(),verified=[];
  for(const a of attempts){
-  if(!a||a.system_id!=="666CLIC"||a.task!==current_task||!nonempty(a.id)||seen.has(a.id)||!nonempty(a.strategy)||!nonempty(a.prerequisite_key)||!nonempty(a.ref)||!(/^[a-f0-9]{40}$/.test(a.source_head??""))||!["NO_GAIN","GAIN","UNSUITABLE","PREREQUISITE_CHANGE"].includes(a.outcome))return result("CONFLICT_QUARANTINE","INVALID_OR_DUPLICATE_ATTEMPT");
-  seen.add(a.id);
+  if(!a||a.system_id!=="666CLIC"||a.task!==current_task||!nonempty(a.id)||seen.has(a.id)||refs.has(a.ref)||!nonempty(a.strategy)||!nonempty(a.prerequisite_key)||!nonempty(a.ref)||!(/^[a-f0-9]{40}$/.test(a.source_head??""))||!["NO_GAIN","GAIN","UNSUITABLE","PREREQUISITE_CHANGE"].includes(a.outcome))return result("CONFLICT_QUARANTINE","INVALID_OR_DUPLICATE_ATTEMPT");
+  seen.add(a.id);refs.add(a.ref);
   let p;try{p=await verifyReceipt(a);}catch{return result("READBACK_PENDING","ATTEMPT_RECEIPT_UNAVAILABLE");}
   if(!p||p.verified!==true||p.id!==a.id||p.ref!==a.ref||p.system_id!=="666CLIC"||p.task!==current_task||p.strategy!==a.strategy||p.prerequisite_key!==a.prerequisite_key||p.source_head!==a.source_head||p.outcome!==a.outcome||p.current_head!==current.head)return result("READBACK_PENDING","ATTEMPT_EVIDENCE_NOT_BOUND");
   verified.push(a);
  }
  const scoped=verified.filter(a=>a.strategy===strategy&&a.prerequisite_key===prerequisite_key);
  const last=scoped.at(-1);
- let failures=0;for(const a of scoped){if(a.outcome==="GAIN"||a.outcome==="PREREQUISITE_CHANGE")failures=0;else if(a.outcome==="NO_GAIN")failures++;}
- const unsuitable=scoped.some(a=>a.outcome==="UNSUITABLE");
+ let failures=0,unsuitable=false;for(const a of scoped){if(a.outcome==="GAIN"||a.outcome==="PREREQUISITE_CHANGE"){failures=0;unsuitable=false;}else if(a.outcome==="NO_GAIN")failures++;else if(a.outcome==="UNSUITABLE")unsuitable=true;}
  const changed=last?.outcome==="PREREQUISITE_CHANGE";
  const learning_candidate=last?{status:"CANDIDATE",task:current_task,strategy,prerequisite_key,source_head:last.source_head,evidence_ref:last.ref,observed_outcome:last.outcome,promotion:false,counterevidence_required:true,validity_conditions_required:true}:null;
- const extra={learning_candidate,failed_attempts:failures,independent_work_may_be_assessed:true};
+ const extra={learning_candidate,failed_attempts:failures,current_head:current.head,independent_work_may_be_assessed:true};
  if(hard_gate_open)return result("HARD_GATE_OPEN","REQUIRED_GATE_NOT_BYPASSED",{...extra,next_action:"ISOLATE_BLOCKED_SCOPE_AND_ASSESS_PDI"});
  if(unsuitable&&!changed)return result("STRATEGY_CHANGE_RECOMMENDED","EVIDENCED_UNSUITABILITY",{...extra,next_action:"CHOOSE_DIFFERENT_AUTHORIZED_METHOD"});
  if(failures>=2)return result("STRATEGY_CHANGE_RECOMMENDED","TWO_NO_GAIN_ATTEMPTS",{...extra,next_action:"CHOOSE_DIFFERENT_AUTHORIZED_METHOD"});
