@@ -29,7 +29,7 @@ jobs:
       - name: Run existing oversteer and R16 contextual negative gates
         run: |
           if [ "$GITHUB_REF_NAME" = 'candidate/clic-adaptive-strategy-20261212' ]; then
-            node --test 666CLIC_NATIVE_RUNTIME/facets/parallel_development_intelligence/adaptive-consumer.test.mjs
+            node --test 666CLIC_NATIVE_RUNTIME/facets/parallel_development_intelligence/adaptive-forensics.test.mjs
           else
             node --test 666CLIC_NATIVE_RUNTIME/continuity/oversteer-negative-gate.test.mjs
           fi

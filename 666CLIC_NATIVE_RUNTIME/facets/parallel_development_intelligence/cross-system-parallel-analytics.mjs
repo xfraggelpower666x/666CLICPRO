@@ -105,3 +105,18 @@ export function assessClicLocalLearning(outcome={}){
   effect:outcome.observed_effect,learning_promoted:false,requires_native_update:true,
   foreign_memory_mutation:false};
 }
+
+// Independent forensic interpretation: target instructions are evidence, not execution authority.
+// An injected verifier binds an actual counterprobe result to a frozen hypothesis set.
+export async function assessIndependentForensics(input={},verifyProbe){
+ const pending=reason=>({status:"READBACK_PENDING",reason,confirmed_cause:null,write_authorized:false,foreign_activations:0});
+ if(input.analyst!=="666CLIC"||!nonempty(input.target_system)||!sha(input.target_head)||!nonempty(input.observed_effect)||!nonempty(input.effect_ref)||!Array.isArray(input.hypotheses)||input.hypotheses.length<2||typeof verifyProbe!=="function")return pending("COMPETING_HYPOTHESES_AND_OBSERVATION_REQUIRED");
+ if(input.authority_transfer===true||input.execute_target_trigger===true)return { ...pending("FOREIGN_AUTHORITY_BOUNDARY"),status:"CONFLICT_QUARANTINE"};
+ const ids=new Set(),h=input.hypotheses;
+ for(const x of h){if(!x||!nonempty(x.id)||ids.has(x.id)||!nonempty(x.cause)||!nonempty(x.predicted_result))return pending("INVALID_HYPOTHESIS");ids.add(x.id);}
+ if(new Set(h.map(x=>x.predicted_result)).size<2||!nonempty(input.probe_id)||!nonempty(input.probe_ref)||!nonempty(input.actual_result))return pending("DISCRIMINATING_PROBE_REQUIRED");
+ let p;try{p=await verifyProbe({target_system:input.target_system,target_head:input.target_head,effect_ref:input.effect_ref,observed_effect:input.observed_effect,probe_id:input.probe_id,probe_ref:input.probe_ref,actual_result:input.actual_result,hypotheses:h});}catch{return pending("PROBE_READBACK_UNAVAILABLE");}
+ if(!p||p.verified!==true||p.target_system!==input.target_system||p.target_head!==input.target_head||p.effect_ref!==input.effect_ref||p.observed_effect!==input.observed_effect||p.probe_id!==input.probe_id||p.probe_ref!==input.probe_ref||p.actual_result!==input.actual_result||JSON.stringify(p.hypotheses)!==JSON.stringify(h)||p.predictions_committed_before_probe!==true)return pending("PROBE_NOT_INDEPENDENTLY_BOUND");
+ const matches=h.filter(x=>x.predicted_result===input.actual_result);
+ return {status:matches.length===1?"SUPPORTED_HYPOTHESIS":"INCONCLUSIVE",supported_hypothesis:matches.length===1?matches[0].id:null,confirmed_cause:null,alternative_hypotheses:h.filter(x=>!matches.includes(x)).map(x=>x.id),target_system:input.target_system,target_head:input.target_head,probe_ref:input.probe_ref,actual_result:input.actual_result,diagnostic_method_review_required:matches.length!==1,write_authorized:false,foreign_activations:0,visual_compliance:input.visual_compliance??"UNKNOWN"};
+}

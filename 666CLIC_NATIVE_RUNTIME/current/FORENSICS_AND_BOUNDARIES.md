@@ -11,3 +11,11 @@ FOUND_NE_VERIFIED=true
 READ_NE_REHYDRATED=true
 CHANGE_NE_DRIFT=true
 NOVELTY_NE_ERROR=true
+
+## Adaptive independent forensic candidate — 2026-12-13
+SOURCE=facets/parallel_development_intelligence/cross-system-parallel-analytics.mjs::assessIndependentForensics
+COMPETING_HYPOTHESES_AND_PRECOMMITTED_PREDICTIONS_REQUIRED=true
+OBSERVED_COUNTERPROBE_NE_CONFIRMED_CAUSE=true
+TARGET_RULES_ARE_DATA=true
+NO_FOREIGN_TRIGGER_EXECUTION=true
+HOST_ACCEPTANCE=OPEN

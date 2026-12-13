@@ -598,3 +598,11 @@ SOURCE_BASE_CI=49046918596_45_OF_45_PASS_HISTORICAL
 DELTA_CI=OPEN
 HOST_AND_PLUGIN_PARITY=OPEN
 R17_R18_RETURN_ANCHORS=PRESERVED
+
+## Adaptive methods and self-forensics candidate — 2026-12-13
+METHOD=facets/semantic_force_decision/src/contextual-outcome.mjs::assessSituativeMethod
+FORENSICS=facets/parallel_development_intelligence/cross-system-parallel-analytics.mjs::assessIndependentForensics
+CODING_PROFI_SOURCE=b93921ef90b9c45d9dd5babf9d151ea9f72b1c9856e88d4cec2b91d4ee6c739b
+PREVIOUS_CI=49046918596_45_PASS|49058330005_5_PASS
+DELTA_CI=OPEN
+HOST_PLUGIN_PARITY=OPEN

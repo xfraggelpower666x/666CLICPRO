@@ -40,3 +40,30 @@ export function assessEvidenceStages(input={}) {
  const contradiction=a.some(e=>e.contradictionUnresolved===true);
  return {status:denied?'DENIED':contradiction?'CONTRADICTORY':storage&&delivery&&recipient?'STAGES_VERIFIED':'PARTIAL_EVIDENCE',storage,delivery,recipient,denied,contradiction,rootCause:'UNKNOWN',execute:false,adoption:false,host:false};
 }
+
+// Task-local capability composition, not a skill installer or executor.
+// Coverage and gaps must be bound to the same current revision by an injected verifier.
+export async function assessSituativeMethod(input={},verifyCapability){
+ const pending=reason=>({status:"BLOCKED",reason,execute:false,install:false});
+ const str=x=>typeof x==="string"&&x.trim().length>0;
+ if(input.owner!=="666CLIC"||!str(input.task)||!(/^[a-f0-9]{40}$/.test(input.current_head??""))||!Array.isArray(input.required_operations)||!input.required_operations.length||!input.required_operations.every(str)||new Set(input.required_operations).size!==input.required_operations.length||!Array.isArray(input.capabilities)||typeof verifyCapability!=="function")return pending("SCOPE_OR_EVIDENCE_MISSING");
+ if(input.authority_available!==true||input.essential_tool_available!==true)return pending("AUTHORITY_OR_TOOL_BLOCKER_NOT_CAPABILITY_GAP");
+ const verified=[],ids=new Set();
+ for(const c of input.capabilities){
+  if(!c||!str(c.id)||ids.has(c.id)||!str(c.source_ref)||!Array.isArray(c.operations)||!c.operations.every(str)||c.owner!=="666CLIC")return pending("INVALID_CAPABILITY_SCOPE");
+  ids.add(c.id);let p;try{p=await verifyCapability({...c,task:input.task,current_head:input.current_head});}catch{return pending("CAPABILITY_READBACK_UNAVAILABLE");}
+  if(!p||p.verified!==true||p.owner!=="666CLIC"||p.id!==c.id||p.source_ref!==c.source_ref||p.current_head!==input.current_head||p.task!==input.task||JSON.stringify(p.operations)!==JSON.stringify(c.operations))return pending("CAPABILITY_EVIDENCE_MISMATCH");
+  verified.push(c);
+ }
+ const required=input.required_operations,full=verified.find(c=>required.every(op=>c.operations.includes(op)));
+ const result=(status,extra)=>({status,task:input.task,current_head:input.current_head,...extra,execute:false,install:false,authority:"NONE"});
+ if(full)return result("REUSE",{selected:[full.id],missing:[]});
+ const selected=verified.filter(c=>c.operations.some(op=>required.includes(op))),missing=required.filter(op=>!selected.some(c=>c.operations.includes(op)));
+ if(!missing.length)return result("COMPOSE",{selected:selected.map(c=>c.id),missing});
+ if(input.discovery_complete!==true)return pending("INCOMPLETE_DISCOVERY_NOT_PROVEN_GAP");
+ let gap;try{gap=await verifyCapability({kind:"GAP",owner:"666CLIC",task:input.task,current_head:input.current_head,missing});}catch{return pending("GAP_READBACK_UNAVAILABLE");}
+ if(!gap||gap.verified!==true||gap.kind!=="GAP"||gap.owner!=="666CLIC"||gap.task!==input.task||gap.current_head!==input.current_head||JSON.stringify(gap.missing)!==JSON.stringify(missing)||!str(gap.evidence_ref))return pending("GAP_NOT_INDEPENDENTLY_BOUND");
+ const contract=input.method_contract;
+ if(!contract||!["objective","method","positive_case","negative_case","counterexample","success_criterion"].every(k=>str(contract[k]))||!Array.isArray(contract.forbidden)||!contract.forbidden.includes("FOREIGN_MUTATION"))return pending("BOUNDED_METHOD_CONTRACT_REQUIRED");
+ return result(selected.length?"ADAPT":"CREATE",{selected:selected.map(c=>c.id),missing,gap_ref:gap.evidence_ref,method_contract:contract,validation:"REQUIRED_BEFORE_APPLICATION"});
+}
