@@ -46,6 +46,7 @@ jobs:
             overlay/**
             overlay/.codex-plugin/plugin.json
           if-no-files-found: error
+          include-hidden-files: true
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
