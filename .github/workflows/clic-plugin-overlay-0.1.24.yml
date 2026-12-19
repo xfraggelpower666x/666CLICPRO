@@ -1,0 +1,48 @@
+name: CLIC plugin overlay 0.1.24
+on:
+  push:
+    branches: [candidate/clic-adaptive-strategy-20261212]
+    paths:
+      - '666clic-plugin/releases/v0.1.24/OVERLAY_SOURCE.json'
+      - '.github/workflows/clic-plugin-overlay-0.1.24.yml'
+permissions:
+  contents: read
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Assemble exact additive overlay
+        run: |
+          node <<'NODE'
+          const fs=require('fs'),path=require('path');
+          const src=JSON.parse(fs.readFileSync('666clic-plugin/releases/v0.1.24/OVERLAY_SOURCE.json','utf8'));
+          if(src.status!=='STAGED_OVERLAY_NOT_PUBLISHED') throw new Error('unexpected overlay status');
+          if(src.native_candidate!=='74c5fc9d51a6582a7c6b9c094ae9417bcad50c7a') throw new Error('candidate mismatch');
+          if(src.base_release!=='pluginrel_6b0255b3ae548191a8780663ca3fbe0f') throw new Error('release guard mismatch');
+          if(!Array.isArray(src.files)||src.files.length!==10) throw new Error('expected ten overlay files');
+          const root='overlay';
+          for(const f of src.files){
+            if(!f.path||typeof f.content!=='string'||f.path.startsWith('/')||f.path.includes('..')) throw new Error('unsafe path');
+            const out=path.join(root,f.path); fs.mkdirSync(path.dirname(out),{recursive:true}); fs.writeFileSync(out,f.content,'utf8');
+          }
+          const a=JSON.parse(fs.readFileSync('overlay/plugin.json','utf8'));
+          const b=JSON.parse(fs.readFileSync('overlay/.codex-plugin/plugin.json','utf8'));
+          if(a.version!=='0.1.24'||b.version!=='0.1.24'||a.name!=='666clic-native-runtime'||b.name!=='666clic-native-runtime') throw new Error('manifest mismatch');
+          console.log('CLIC_PLUGIN_OVERLAY_MANIFESTS_0_1_24_PASS');
+          NODE
+          test "$(find overlay -type f | wc -l)" -eq 10
+          (cd overlay && zip -q -r ../666clic-native-runtime-0.1.24-overlay.zip .)
+          sha256sum 666clic-native-runtime-0.1.24-overlay.zip | tee 666clic-native-runtime-0.1.24-overlay.sha256
+          unzip -l 666clic-native-runtime-0.1.24-overlay.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 666clic-native-runtime-0.1.24-overlay
+          path: |
+            666clic-native-runtime-0.1.24-overlay.zip
+            666clic-native-runtime-0.1.24-overlay.sha256
+          if-no-files-found: error
+          retention-days: 30
