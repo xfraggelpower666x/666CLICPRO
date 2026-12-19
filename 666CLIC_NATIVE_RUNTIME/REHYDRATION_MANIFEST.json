@@ -2197,18 +2197,47 @@
     "delta_tests_passed": 11
   },
   "final_native_closure_2026_12_13": {
-    "status": "SOURCE_CANDIDATE_CI_PENDING",
+    "status": "SOURCE_DELTA_CI_PASS_PLUGIN_RELEASE_READBACK_PASS_HOST_SMOKE_PENDING",
     "base": "0cffe75cc078ee501dda25772656632b9c0a138b",
     "recovery": "backup/clic-pre-final-native-20261213",
     "tests": "facets/parallel_development_intelligence/final-native-closure.test.mjs",
-    "historical_pass": 71,
-    "plugin_parity": "OPEN",
-    "host_acceptance": "OPEN",
+    "historical_pass": 81,
+    "plugin_parity": "RELEASE_READBACK_PASS_HOST_SMOKE_PENDING",
+    "host_acceptance": "PENDING_SKILL_BODY_REFRESH",
     "specialist": {
       "version": "0.92.0",
       "release": "pluginrel_6b1b223655148191b46d4c74bc328467",
       "consultation": "ORIGINAL_REFERENCE_READBACK",
       "independent_execution": false
-    }
+    },
+    "delta_ci": 49064009129,
+    "delta_ci_head": "74c5fc9d51a6582a7c6b9c094ae9417bcad50c7a",
+    "delta_tests_passed": 10
+  },
+  "plugin_release_2026_12_19": {
+    "status": "PLUGIN_RELEASE_READBACK_PASS_HOST_SMOKE_PENDING",
+    "native_candidate": "74c5fc9d51a6582a7c6b9c094ae9417bcad50c7a",
+    "overlay_source_blob": "c03cb54c598f5f8c659cc32a1f0165f4dda6e7ad",
+    "release_version": "0.1.24",
+    "previous_release": "pluginrel_6b0255b3ae548191a8780663ca3fbe0f",
+    "current_release": "splugrel_6b269caf390c8191860b329afe20fa22",
+    "recovery_release": "ScopedPluginRelease_c47e48a957a88191ac8ae5256450a785",
+    "release_created_at": "2026-12-19T15:03:11.222953Z",
+    "github_transport_run": 50502247371,
+    "github_transport_artifact": 17314778965,
+    "overlay_zip_sha256": "ff2017cebea51b8cd1a00a38d413fa8ae4d986738556debd3be9f57ec76bef50",
+    "overlay_files": 10,
+    "manifest_versions": [
+      "0.1.24",
+      "0.1.24"
+    ],
+    "logo_modified": false,
+    "app_binding_modified": false,
+    "release_cas": "PASS",
+    "metadata_readback": "PASS",
+    "exact_file_readback": "10_OF_10_PASS",
+    "host_skill_catalog": "VISIBLE",
+    "host_skill_body_readback": "PENDING_RESOURCE_REFRESH",
+    "pointer_promotion": "BLOCKED_UNTIL_HOST_SMOKE"
   }
 }
