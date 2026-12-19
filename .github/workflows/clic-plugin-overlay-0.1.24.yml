@@ -38,6 +38,13 @@ jobs:
           (cd overlay && zip -q -r ../666clic-native-runtime-0.1.24-overlay.zip .)
           sha256sum 666clic-native-runtime-0.1.24-overlay.zip | tee 666clic-native-runtime-0.1.24-overlay.sha256
           unzip -l 666clic-native-runtime-0.1.24-overlay.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 666clic-native-runtime-0.1.24-plugin-archive
+          path: overlay/**
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: 666clic-native-runtime-0.1.24-overlay
